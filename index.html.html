@@ -19,10 +19,11 @@
 
     html, body {
       font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
-      background-color: #f6f3ff;
+      background-color: #f5f3ff;
       color: #0f172a;
       overflow-x: hidden;
       width: 100%;
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Prevent iOS auto-zoom on input focus */
@@ -78,19 +79,81 @@
       100% { transform: scale(1); opacity: 1; }
     }
 
+    @keyframes cardSlideFromRight {
+      0% { opacity: 0; transform: translateX(28px) scale(0.985); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes cardSlideFromLeft {
+      0% { opacity: 0; transform: translateX(-28px) scale(0.985); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+
+    @keyframes cardFlipIn {
+      0% { opacity: 0; transform: perspective(900px) rotateX(6deg) translateY(14px) scale(0.96); }
+      100% { opacity: 1; transform: perspective(900px) rotateX(0deg) translateY(0) scale(1); }
+    }
+
+    @keyframes cardPopSwap {
+      0% { opacity: 0.35; transform: translateY(8px) scale(0.965); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes cardStaggerIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.975); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
     .anim-fade-up { animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-slide-right { animation: cardSlideFromRight 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-slide-left { animation: cardSlideFromLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-card-flip { animation: cardFlipIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-card-swap { animation: cardPopSwap 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-stagger-card {
+      animation: cardStaggerIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-delay: calc(var(--stagger, 0) * 55ms);
+    }
     .anim-pulse-soft { animation: softPulse 2.2s ease-in-out infinite; }
     .anim-shake { animation: shakeWarn 0.38s ease-in-out; }
     .anim-pop-check { animation: popCheck 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
 
-    .btn-press { transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease; }
+    .header-theme-transition {
+      background-color: #581c87;
+      background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(15, 23, 42, 0.22) 100%);
+      transition: background-color 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    .nav-theme-transition {
+      transition: border-color 0.4s ease, box-shadow 0.4s ease, background-color 0.3s ease;
+    }
+
+    .tab-pill-transition {
+      transition: transform 0.16s ease, background-color 0.3s ease, color 0.25s ease, box-shadow 0.3s ease;
+    }
+
+    .btn-press { transition: transform 0.14s ease, background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease; }
     .btn-press:active { transform: scale(0.96); }
 
-    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+    .card-hover { transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.28s ease, background-color 0.28s ease; }
     @media (min-width: 640px) {
       .card-hover:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 12px 24px -12px rgba(109, 40, 217, 0.22);
+        transform: translateY(-3px);
+        box-shadow: 0 14px 28px -12px rgba(79, 70, 229, 0.24);
+      }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f3e8ff; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb { background: #c084fc; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #9333ea; }
+    input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 3px rgba(126, 34, 206, 0.15); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-fade-up, .anim-slide-right, .anim-slide-left, .anim-card-flip, .anim-card-swap, .anim-stagger-card, .anim-pulse-soft, .anim-shake, .anim-pop-check {
+        animation: none !important;
+      }
+      html, body, .header-theme-transition, .nav-theme-transition, .tab-pill-transition, .card-hover {
+        transition: none !important;
       }
     }
 
@@ -108,8 +171,8 @@
 <body class="min-h-screen">
 
   <!-- ==================== UNIFIED LOGIN SCREEN (ADMIN & SIR) ==================== -->
-  <div id="loginOverlay" class="fixed inset-0 z-50 bg-purple-950/85 backdrop-blur-xs flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto">
-    <div class="w-full max-w-sm bg-white rounded-3xl border border-purple-200 shadow-2xl p-5 sm:p-6 space-y-4 sm:space-y-5 anim-fade-up my-auto">
+  <div id="loginOverlay" class="fixed inset-0 z-50 bg-purple-950/85 backdrop-blur-xs flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto transition-colors duration-500">
+    <div id="loginCardBox" class="w-full max-w-sm bg-white rounded-3xl border-2 border-purple-300 shadow-2xl p-5 sm:p-6 space-y-4 sm:space-y-5 anim-fade-up my-auto transition-colors duration-300">
       <div class="text-center space-y-2">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-black border-2 border-purple-300 text-white flex items-center justify-center overflow-hidden shadow-md anim-pulse-soft">
           <img id="loginLogoImg" src="" alt="Museum Academy Logo" class="hidden w-full h-full object-cover" />
@@ -120,13 +183,13 @@
       </div>
 
       <!-- Role Toggle (Admin vs Sir) -->
-      <div class="grid grid-cols-2 gap-1.5 bg-purple-100 p-1 rounded-2xl border border-purple-200 text-xs font-extrabold">
+      <div id="loginRoleToggleWrap" class="grid grid-cols-2 gap-1.5 bg-purple-100 p-1 rounded-2xl border border-purple-200 text-xs font-extrabold transition-colors duration-300">
         <button type="button" id="roleTabSir" onclick="switchLoginRole('sir')"
-          class="py-2.5 rounded-xl bg-purple-700 text-white shadow-xs btn-press">
+          class="py-2.5 rounded-xl bg-purple-700 text-white shadow-xs tab-pill-transition btn-press">
           👨‍🏫 Sir / Teacher
         </button>
         <button type="button" id="roleTabAdmin" onclick="switchLoginRole('admin')"
-          class="py-2.5 rounded-xl text-purple-900 hover:bg-purple-200/70 btn-press">
+          class="py-2.5 rounded-xl text-purple-900 hover:bg-purple-200/70 tab-pill-transition btn-press">
           🛡️ Admin
         </button>
       </div>
@@ -154,8 +217,8 @@
           Incorrect password. Please try again.
         </p>
 
-        <button type="submit"
-          class="w-full bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md btn-press">
+        <button type="submit" id="loginSubmitBtn"
+          class="w-full bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md tab-pill-transition btn-press">
           Login
         </button>
       </form>
@@ -207,29 +270,29 @@
       </div>
 
       <!-- Sir Earnings & Attendance Summary Cards -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-        <div class="bg-emerald-50/80 rounded-2xl border-2 border-emerald-400 p-3.5 sm:p-4 shadow-sm">
+      <div id="sirSummaryCardsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl border-2 border-emerald-400 p-3.5 sm:p-4 shadow-sm card-hover">
           <p class="text-[11px] sm:text-xs font-extrabold text-emerald-900">Earnings (<span id="sirSelDateLabel">Today</span>)</p>
           <p id="sirDailyEarnedVal" class="text-lg sm:text-2xl font-black text-emerald-800 mt-1">Rs. 0</p>
           <p class="text-[10px] sm:text-[11px] font-bold text-emerald-700 mt-0.5">Net Subject Income</p>
         </div>
 
-        <div class="bg-purple-50/80 rounded-2xl border-2 border-purple-400 p-3.5 sm:p-4 shadow-sm">
+        <div class="bg-gradient-to-br from-purple-50 to-violet-100/70 rounded-2xl border-2 border-purple-400 p-3.5 sm:p-4 shadow-sm card-hover">
           <p class="text-[11px] sm:text-xs font-extrabold text-purple-900">Month (<span id="sirSelMonthLabel"></span>)</p>
           <p id="sirMonthEarnedVal" class="text-lg sm:text-2xl font-black text-purple-900 mt-1">Rs. 0</p>
           <p class="text-[10px] sm:text-[11px] font-bold text-purple-700 mt-0.5">Monthly Earnings</p>
         </div>
 
-        <div class="bg-white rounded-2xl border border-purple-200 p-3.5 sm:p-4 shadow-sm">
-          <p class="text-[11px] sm:text-xs font-bold text-slate-500">Present Students</p>
-          <p id="sirPresentCountVal" class="text-lg sm:text-2xl font-black text-emerald-700 mt-1">0</p>
-          <p class="text-[10px] sm:text-[11px] font-semibold text-slate-500 mt-0.5">Selected date</p>
+        <div class="bg-gradient-to-br from-sky-50 to-blue-50/70 rounded-2xl border-2 border-sky-300 p-3.5 sm:p-4 shadow-sm card-hover">
+          <p class="text-[11px] sm:text-xs font-extrabold text-sky-900">Present Students</p>
+          <p id="sirPresentCountVal" class="text-lg sm:text-2xl font-black text-sky-700 mt-1">0</p>
+          <p class="text-[10px] sm:text-[11px] font-semibold text-sky-700/80 mt-0.5">Selected date</p>
         </div>
 
-        <div class="bg-white rounded-2xl border border-purple-200 p-3.5 sm:p-4 shadow-sm">
-          <p class="text-[11px] sm:text-xs font-bold text-slate-500">Absent Students</p>
+        <div class="bg-gradient-to-br from-rose-50 to-pink-50/70 rounded-2xl border-2 border-rose-300 p-3.5 sm:p-4 shadow-sm card-hover">
+          <p class="text-[11px] sm:text-xs font-extrabold text-rose-900">Absent Students</p>
           <p id="sirAbsentCountVal" class="text-lg sm:text-2xl font-black text-rose-600 mt-1">0</p>
-          <p class="text-[10px] sm:text-[11px] font-semibold text-slate-500 mt-0.5">Selected date</p>
+          <p class="text-[10px] sm:text-[11px] font-semibold text-rose-700/80 mt-0.5">Selected date</p>
         </div>
       </div>
 
@@ -246,7 +309,7 @@
 
       <!-- Interactive Daily Earnings Chart + Calendar -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-white rounded-2xl border-2 border-purple-300 p-4 sm:p-5 shadow-sm space-y-3">
+        <div id="sirChartCard" class="bg-white rounded-2xl border-2 border-purple-300 p-4 sm:p-5 shadow-sm card-hover space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="text-sm font-extrabold text-purple-950">📈 Earnings Chart</h3>
@@ -263,7 +326,7 @@
               </button>
             </div>
           </div>
-          <div class="w-full h-56 sm:h-64">
+          <div id="sirPersonalChartWrapper" class="w-full h-56 sm:h-64">
             <canvas id="sirPersonalChartCanvas"></canvas>
           </div>
         </div>
@@ -305,7 +368,7 @@
 
       <!-- Present & Absent Students Side-by-Side -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div class="bg-white rounded-2xl border border-emerald-300 p-4 sm:p-5 shadow-sm space-y-3">
+        <div id="sirPresentCard" class="bg-white rounded-2xl border-2 border-emerald-300 p-4 sm:p-5 shadow-sm card-hover space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-xs sm:text-sm font-extrabold text-emerald-900">✓ Present (<span id="sirPresentListDate"></span>)</h3>
             <span id="sirPresentBadgeCount" class="text-xs font-black bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full">0</span>
@@ -315,7 +378,7 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-rose-300 p-4 sm:p-5 shadow-sm space-y-3">
+        <div id="sirAbsentCard" class="bg-white rounded-2xl border-2 border-rose-300 p-4 sm:p-5 shadow-sm card-hover space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-xs sm:text-sm font-extrabold text-rose-900">✕ Absent (<span id="sirAbsentListDate"></span>)</h3>
             <span id="sirAbsentBadgeCount" class="text-xs font-black bg-rose-100 text-rose-800 px-2.5 py-0.5 rounded-full">0</span>
@@ -331,8 +394,8 @@
   <!-- ==================== PROTECTED ADMIN APP ==================== -->
   <div id="appContent" class="hidden main-bottom-space">
 
-    <!-- Top Purple Header -->
-    <header class="bg-gradient-to-r from-purple-900 via-purple-800 to-violet-800 text-white border-b border-purple-700/70 sticky top-0 z-30 shadow-lg">
+    <!-- Top Theme Header -->
+    <header id="adminHeader" class="header-theme-transition text-white border-b border-purple-700/70 sticky top-0 z-30 shadow-lg">
       <div class="max-w-4xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-black border border-white/30 text-white flex items-center justify-center overflow-hidden shadow-sm shrink-0">
@@ -366,29 +429,29 @@
 
       <!-- Desktop Segmented Tab Bar (Hidden on Mobile, replaced by Bottom Bar) -->
       <div class="hidden sm:block max-w-4xl mx-auto px-4 pb-3">
-        <div class="grid grid-cols-6 gap-1 bg-purple-950/55 p-1 rounded-2xl border border-purple-400/25 text-[11px] font-bold">
+        <div class="grid grid-cols-6 gap-1 bg-black/25 p-1 rounded-2xl border border-white/20 text-[11px] font-bold">
           <button type="button" onclick="switchTab('scan')" id="tab-scan"
-            class="py-2 rounded-xl bg-white text-purple-800 shadow-sm btn-press">
+            class="py-2 rounded-xl bg-white text-purple-900 shadow-md tab-pill-transition btn-press">
             Scan & Pay
           </button>
           <button type="button" onclick="switchTab('register')" id="tab-register"
-            class="py-2 rounded-xl text-purple-100 hover:text-white hover:bg-white/10 btn-press">
+            class="py-2 rounded-xl text-white/85 hover:text-white hover:bg-white/15 tab-pill-transition btn-press">
             Students
           </button>
           <button type="button" onclick="switchTab('calendar')" id="tab-calendar"
-            class="py-2 rounded-xl text-purple-100 hover:text-white hover:bg-white/10 btn-press">
+            class="py-2 rounded-xl text-white/85 hover:text-white hover:bg-white/15 tab-pill-transition btn-press">
             Calendar
           </button>
           <button type="button" onclick="switchTab('history')" id="tab-history"
-            class="py-2 rounded-xl text-purple-100 hover:text-white hover:bg-white/10 btn-press">
+            class="py-2 rounded-xl text-white/85 hover:text-white hover:bg-white/15 tab-pill-transition btn-press">
             History
           </button>
           <button type="button" onclick="switchTab('report')" id="tab-report"
-            class="py-2 rounded-xl text-purple-100 hover:text-white hover:bg-white/10 btn-press">
+            class="py-2 rounded-xl text-white/85 hover:text-white hover:bg-white/15 tab-pill-transition btn-press">
             Sir & Chart
           </button>
           <button type="button" onclick="switchTab('settings')" id="tab-settings"
-            class="py-2 rounded-xl text-purple-100 hover:text-white hover:bg-white/10 btn-press">
+            class="py-2 rounded-xl text-white/85 hover:text-white hover:bg-white/15 tab-pill-transition btn-press">
             Subjects & Sirs
           </button>
         </div>
@@ -396,35 +459,35 @@
     </header>
 
     <!-- Mobile Fixed Bottom Navigation Bar (Thumb-Friendly) -->
-    <nav id="mobileBottomNav" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-purple-200 shadow-[0_-4px_20px_-6px_rgba(88,28,135,0.2)] safe-bottom">
+    <nav id="mobileBottomNav" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-purple-200 nav-theme-transition shadow-[0_-4px_20px_-6px_rgba(88,28,135,0.2)] safe-bottom">
       <div class="grid grid-cols-6 gap-0.5 px-1 pt-1.5 pb-1">
         <button type="button" onclick="switchTab('scan')" id="mtab-scan"
-          class="flex flex-col items-center justify-center py-1 rounded-xl bg-purple-100 text-purple-800 font-extrabold btn-press">
+          class="flex flex-col items-center justify-center py-1 rounded-xl bg-purple-100 text-purple-900 font-extrabold tab-pill-transition btn-press">
           <span class="text-base leading-none">📷</span>
           <span class="text-[10px] mt-1 tracking-tight">Scan</span>
         </button>
         <button type="button" onclick="switchTab('register')" id="mtab-register"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold btn-press">
+          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold tab-pill-transition btn-press">
           <span class="text-base leading-none">👥</span>
           <span class="text-[10px] mt-1 tracking-tight">Students</span>
         </button>
         <button type="button" onclick="switchTab('calendar')" id="mtab-calendar"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold btn-press">
+          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold tab-pill-transition btn-press">
           <span class="text-base leading-none">📅</span>
           <span class="text-[10px] mt-1 tracking-tight">Calendar</span>
         </button>
         <button type="button" onclick="switchTab('history')" id="mtab-history"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold btn-press">
+          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold tab-pill-transition btn-press">
           <span class="text-base leading-none">📜</span>
           <span class="text-[10px] mt-1 tracking-tight">History</span>
         </button>
         <button type="button" onclick="switchTab('report')" id="mtab-report"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold btn-press">
+          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold tab-pill-transition btn-press">
           <span class="text-base leading-none">📊</span>
           <span class="text-[10px] mt-1 tracking-tight">Chart</span>
         </button>
         <button type="button" onclick="switchTab('settings')" id="mtab-settings"
-          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold btn-press">
+          class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold tab-pill-transition btn-press">
           <span class="text-base leading-none">⚙️</span>
           <span class="text-[10px] mt-1 tracking-tight">Sirs</span>
         </button>
@@ -845,7 +908,7 @@
             <div id="calendarDaysGrid" class="grid grid-cols-7 gap-1 text-xs"></div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-purple-50/70 border border-purple-200 rounded-xl p-3 text-center">
+          <div id="calendarSummaryStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-gradient-to-r from-teal-50 via-emerald-50 to-cyan-50 border border-teal-200 rounded-xl p-3 text-center">
             <div>
               <p class="text-[10px] sm:text-[11px] font-semibold text-slate-500">Selected Date</p>
               <p id="calSummaryDate" class="text-xs sm:text-sm font-black text-purple-950 mt-0.5">-</p>
@@ -1027,7 +1090,7 @@
                 class="px-3 py-1 rounded-lg text-purple-900 hover:bg-purple-100 btn-press">Line</button>
             </div>
           </div>
-          <div class="w-full h-64 sm:h-80">
+          <div id="sirsChartWrapper" class="w-full h-64 sm:h-80">
             <canvas id="sirsDailyEarningsChart"></canvas>
           </div>
         </div>
@@ -1405,6 +1468,114 @@
       return { total, academy25, sir75 };
     }
 
+    // ==================== CARD COLORS & ANIMATION HELPERS ====================
+    const TAB_ORDER = ['scan', 'register', 'calendar', 'history', 'report', 'settings'];
+    let currentActiveTab = 'scan';
+
+    const TAB_THEMES = {
+      scan: {
+        headerBg: '#581c87',
+        headerBorder: 'rgba(192, 132, 252, 0.38)',
+        bodyBg: '#f5f3ff',
+        navBorder: '#d8b4fe',
+        desktopActive: 'py-2 rounded-xl bg-white text-purple-900 shadow-md tab-pill-transition btn-press',
+        mobileActive: 'flex flex-col items-center justify-center py-1 rounded-xl bg-purple-100 text-purple-900 font-extrabold tab-pill-transition btn-press'
+      },
+      register: {
+        headerBg: '#1e3a8a',
+        headerBorder: 'rgba(147, 197, 253, 0.38)',
+        bodyBg: '#eff6ff',
+        navBorder: '#93c5fd',
+        desktopActive: 'py-2 rounded-xl bg-white text-blue-900 shadow-md tab-pill-transition btn-press',
+        mobileActive: 'flex flex-col items-center justify-center py-1 rounded-xl bg-blue-100 text-blue-900 font-extrabold tab-pill-transition btn-press'
+      },
+      calendar: {
+        headerBg: '#115e59',
+        headerBorder: 'rgba(94, 234, 212, 0.38)',
+        bodyBg: '#ecfdf5',
+        navBorder: '#5eead4',
+        desktopActive: 'py-2 rounded-xl bg-white text-teal-900 shadow-md tab-pill-transition btn-press',
+        mobileActive: 'flex flex-col items-center justify-center py-1 rounded-xl bg-teal-100 text-teal-900 font-extrabold tab-pill-transition btn-press'
+      },
+      history: {
+        headerBg: '#9a3412',
+        headerBorder: 'rgba(253, 186, 116, 0.38)',
+        bodyBg: '#fff7ed',
+        navBorder: '#fdba74',
+        desktopActive: 'py-2 rounded-xl bg-white text-orange-900 shadow-md tab-pill-transition btn-press',
+        mobileActive: 'flex flex-col items-center justify-center py-1 rounded-xl bg-orange-100 text-orange-900 font-extrabold tab-pill-transition btn-press'
+      },
+      report: {
+        headerBg: '#065f46',
+        headerBorder: 'rgba(110, 231, 183, 0.38)',
+        bodyBg: '#ecfeff',
+        navBorder: '#6ee7b7',
+        desktopActive: 'py-2 rounded-xl bg-white text-emerald-900 shadow-md tab-pill-transition btn-press',
+        mobileActive: 'flex flex-col items-center justify-center py-1 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold tab-pill-transition btn-press'
+      },
+      settings: {
+        headerBg: '#701a75',
+        headerBorder: 'rgba(240, 171, 252, 0.38)',
+        bodyBg: '#fdf4ff',
+        navBorder: '#f0abfc',
+        desktopActive: 'py-2 rounded-xl bg-white text-fuchsia-900 shadow-md tab-pill-transition btn-press',
+        mobileActive: 'flex flex-col items-center justify-center py-1 rounded-xl bg-fuchsia-100 text-fuchsia-900 font-extrabold tab-pill-transition btn-press'
+      }
+    };
+
+    const GRADE_CARD_PALETTES = {
+      '6': { card: 'bg-gradient-to-br from-sky-50/90 to-blue-50/70', border: 'border-sky-300', header: 'bg-sky-100/80 border-sky-200', title: 'text-sky-950', badge: 'bg-sky-600 text-white', pill: 'bg-white text-sky-900 border-sky-200', accent: 'text-sky-800' },
+      '7': { card: 'bg-gradient-to-br from-teal-50/90 to-emerald-50/70', border: 'border-teal-300', header: 'bg-teal-100/80 border-teal-200', title: 'text-teal-950', badge: 'bg-teal-600 text-white', pill: 'bg-white text-teal-900 border-teal-200', accent: 'text-teal-800' },
+      '8': { card: 'bg-gradient-to-br from-violet-50/90 to-purple-50/70', border: 'border-violet-300', header: 'bg-violet-100/80 border-violet-200', title: 'text-violet-950', badge: 'bg-violet-600 text-white', pill: 'bg-white text-violet-900 border-violet-200', accent: 'text-violet-800' },
+      '9': { card: 'bg-gradient-to-br from-indigo-50/90 to-blue-50/70', border: 'border-indigo-300', header: 'bg-indigo-100/80 border-indigo-200', title: 'text-indigo-950', badge: 'bg-indigo-600 text-white', pill: 'bg-white text-indigo-900 border-indigo-200', accent: 'text-indigo-800' },
+      '10': { card: 'bg-gradient-to-br from-amber-50/90 to-orange-50/70', border: 'border-amber-300', header: 'bg-amber-100/80 border-amber-200', title: 'text-amber-950', badge: 'bg-amber-600 text-white', pill: 'bg-white text-amber-900 border-amber-200', accent: 'text-amber-800' },
+      '11': { card: 'bg-gradient-to-br from-rose-50/90 to-pink-50/70', border: 'border-rose-300', header: 'bg-rose-100/80 border-rose-200', title: 'text-rose-950', badge: 'bg-rose-600 text-white', pill: 'bg-white text-rose-900 border-rose-200', accent: 'text-rose-800' }
+    };
+
+    const SUBJECT_CARD_PALETTES = [
+      { card: 'bg-gradient-to-br from-purple-50/90 to-violet-50/70', border: 'border-purple-300', title: 'text-purple-950', sub: 'text-purple-800', box: 'bg-purple-100/80 border-purple-200' },
+      { card: 'bg-gradient-to-br from-sky-50/90 to-cyan-50/70', border: 'border-sky-300', title: 'text-sky-950', sub: 'text-sky-800', box: 'bg-sky-100/80 border-sky-200' },
+      { card: 'bg-gradient-to-br from-emerald-50/90 to-teal-50/70', border: 'border-emerald-300', title: 'text-emerald-950', sub: 'text-emerald-800', box: 'bg-emerald-100/80 border-emerald-200' },
+      { card: 'bg-gradient-to-br from-amber-50/90 to-orange-50/70', border: 'border-amber-300', title: 'text-amber-950', sub: 'text-amber-800', box: 'bg-amber-100/80 border-amber-200' },
+      { card: 'bg-gradient-to-br from-rose-50/90 to-pink-50/70', border: 'border-rose-300', title: 'text-rose-950', sub: 'text-rose-800', box: 'bg-rose-100/80 border-rose-200' },
+      { card: 'bg-gradient-to-br from-indigo-50/90 to-blue-50/70', border: 'border-indigo-300', title: 'text-indigo-950', sub: 'text-indigo-800', box: 'bg-indigo-100/80 border-indigo-200' }
+    ];
+
+    function getGradePalette(g) {
+      return GRADE_CARD_PALETTES[String(g)] || GRADE_CARD_PALETTES['6'];
+    }
+
+    function getSubjectPalette(idx) {
+      return SUBJECT_CARD_PALETTES[idx % SUBJECT_CARD_PALETTES.length];
+    }
+
+    function replayCardAnim(el, animClass = 'anim-card-flip') {
+      if (!el) return;
+      el.classList.remove('anim-fade-up', 'anim-slide-right', 'anim-slide-left', 'anim-card-flip', 'anim-card-swap');
+      void el.offsetWidth;
+      el.classList.add(animClass);
+    }
+
+    function applyTabThemeColors(tab) {
+      const theme = TAB_THEMES[tab] || TAB_THEMES.scan;
+      document.body.style.backgroundColor = theme.bodyBg;
+      document.documentElement.style.backgroundColor = theme.bodyBg;
+      const headerEl = document.getElementById('adminHeader');
+      if (headerEl) {
+        headerEl.style.backgroundColor = theme.headerBg;
+        headerEl.style.borderBottomColor = theme.headerBorder;
+      }
+      const navEl = document.getElementById('mobileBottomNav');
+      if (navEl) {
+        navEl.style.borderTopColor = theme.navBorder;
+      }
+    }
+
+    function resetNeutralThemeColors() {
+      document.body.style.backgroundColor = '#f5f3ff';
+      document.documentElement.style.backgroundColor = '#f5f3ff';
+    }
+
     // ==================== LOGIN ROLE & AUTHENTICATION ====================
     function populateLoginSubjectDropdown() {
       const selectEl = document.getElementById('loginSirSubjectSelect');
@@ -1424,18 +1595,31 @@
       const sirTab = document.getElementById('roleTabSir');
       const adminTab = document.getElementById('roleTabAdmin');
       const subWrapper = document.getElementById('sirLoginSubjectWrapper');
+      const cardBox = document.getElementById('loginCardBox');
+      const toggleWrap = document.getElementById('loginRoleToggleWrap');
+      const submitBtn = document.getElementById('loginSubmitBtn');
+      const overlay = document.getElementById('loginOverlay');
       document.getElementById('loginErrorMsg').classList.add('hidden');
 
       if (role === 'sir') {
-        sirTab.className = "py-2.5 rounded-xl bg-purple-700 text-white shadow-xs btn-press";
-        adminTab.className = "py-2.5 rounded-xl text-purple-900 hover:bg-purple-200/70 btn-press";
+        sirTab.className = "py-2.5 rounded-xl bg-purple-700 text-white shadow-sm tab-pill-transition btn-press";
+        adminTab.className = "py-2.5 rounded-xl text-purple-900 hover:bg-purple-200/70 tab-pill-transition btn-press";
+        if (toggleWrap) toggleWrap.className = "grid grid-cols-2 gap-1.5 bg-purple-100 p-1 rounded-2xl border border-purple-200 text-xs font-extrabold transition-colors duration-300";
+        if (cardBox) cardBox.className = "w-full max-w-sm bg-white rounded-3xl border-2 border-purple-300 shadow-2xl p-5 sm:p-6 space-y-4 sm:space-y-5 my-auto transition-colors duration-300";
+        if (submitBtn) submitBtn.className = "w-full bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-700 hover:to-violet-700 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md tab-pill-transition btn-press";
+        if (overlay) overlay.className = "fixed inset-0 z-50 bg-purple-950/85 backdrop-blur-xs flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto transition-colors duration-500";
         subWrapper.classList.remove('hidden');
         populateLoginSubjectDropdown();
       } else {
-        adminTab.className = "py-2.5 rounded-xl bg-purple-700 text-white shadow-xs btn-press";
-        sirTab.className = "py-2.5 rounded-xl text-purple-900 hover:bg-purple-200/70 btn-press";
+        adminTab.className = "py-2.5 rounded-xl bg-emerald-700 text-white shadow-sm tab-pill-transition btn-press";
+        sirTab.className = "py-2.5 rounded-xl text-emerald-900 hover:bg-emerald-200/70 tab-pill-transition btn-press";
+        if (toggleWrap) toggleWrap.className = "grid grid-cols-2 gap-1.5 bg-emerald-100 p-1 rounded-2xl border border-emerald-200 text-xs font-extrabold transition-colors duration-300";
+        if (cardBox) cardBox.className = "w-full max-w-sm bg-white rounded-3xl border-2 border-emerald-400 shadow-2xl p-5 sm:p-6 space-y-4 sm:space-y-5 my-auto transition-colors duration-300";
+        if (submitBtn) submitBtn.className = "w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white py-3.5 rounded-xl font-extrabold text-sm shadow-md tab-pill-transition btn-press";
+        if (overlay) overlay.className = "fixed inset-0 z-50 bg-emerald-950/85 backdrop-blur-xs flex items-center justify-center p-3.5 sm:p-4 overflow-y-auto transition-colors duration-500";
         subWrapper.classList.add('hidden');
       }
+      replayCardAnim(document.getElementById('loginForm'), 'anim-card-swap');
     };
 
     function unlockAdminApp() {
@@ -1446,12 +1630,14 @@
       document.getElementById('appContent').classList.remove('hidden');
       document.getElementById('loginErrorMsg').classList.add('hidden');
       document.getElementById('loginPasswordInput').value = "";
+      applyTabThemeColors(currentActiveTab);
       applyLogoEverywhere(currentLogoDataUrl);
     }
 
     function unlockSirPortal(subjectName) {
       loggedInSirSubject = subjectName;
       sessionStorage.setItem(AUTH_SESSION_KEY, JSON.stringify({ role: "sir", subject: subjectName }));
+      resetNeutralThemeColors();
       document.getElementById('loginOverlay').classList.add('hidden');
       document.getElementById('appContent').classList.add('hidden');
       document.getElementById('sirPortalContent').classList.remove('hidden');
@@ -1511,6 +1697,7 @@
     window.handleLogout = async () => {
       sessionStorage.removeItem(AUTH_SESSION_KEY);
       loggedInSirSubject = null;
+      resetNeutralThemeColors();
       if (html5QrCode) {
         try { await html5QrCode.stop(); } catch (_) {}
         document.getElementById('reader')?.classList.add('hidden');
@@ -1580,13 +1767,14 @@
       const gradeBtn = document.getElementById('sirChartModeGradeBtn');
       if (dailyBtn && gradeBtn) {
         dailyBtn.className = mode === 'daily'
-          ? "px-2.5 py-1 rounded-lg bg-purple-700 text-white btn-press"
-          : "px-2.5 py-1 rounded-lg text-purple-900 hover:bg-purple-100 btn-press";
+          ? "px-2.5 py-1 rounded-lg bg-purple-700 text-white tab-pill-transition btn-press"
+          : "px-2.5 py-1 rounded-lg text-purple-900 hover:bg-purple-100 tab-pill-transition btn-press";
         gradeBtn.className = mode === 'grade'
-          ? "px-2.5 py-1 rounded-lg bg-purple-700 text-white btn-press"
-          : "px-2.5 py-1 rounded-lg text-purple-900 hover:bg-purple-100 btn-press";
+          ? "px-2.5 py-1 rounded-lg bg-emerald-700 text-white tab-pill-transition btn-press"
+          : "px-2.5 py-1 rounded-lg text-purple-900 hover:bg-purple-100 tab-pill-transition btn-press";
       }
       renderSirPortalDashboard();
+      replayCardAnim(document.getElementById('sirPersonalChartWrapper'), 'anim-card-swap');
     };
 
     function computeSirSubjectMetrics(subName) {
@@ -1762,23 +1950,25 @@
 
       const gradeGrid = document.getElementById('sirGradeEarningsGrid');
       if (gradeGrid) {
-        gradeGrid.innerHTML = GRADE_LIST.map(g => {
+        gradeGrid.innerHTML = GRADE_LIST.map((g, idx) => {
+          const pal = getGradePalette(g);
           const dayAmt = metrics.dayGradeEarnings[g] || 0;
           const monAmt = metrics.monthGradeEarnings[g] || 0;
           return `
-            <div class="bg-purple-50/60 border border-purple-200 rounded-xl p-2.5 sm:p-3 space-y-1">
+            <div style="--stagger:${idx}" class="${pal.card} border ${pal.border} rounded-xl p-2.5 sm:p-3 space-y-1 card-hover anim-stagger-card">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-extrabold text-purple-950">Grade ${g}</span>
-                <span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full">
+                <span class="text-xs font-extrabold ${pal.title}">Grade ${g}</span>
+                <span class="text-[10px] font-bold ${pal.badge} px-1.5 py-0.5 rounded-full">
                   Rs.${dayAmt.toLocaleString()}
                 </span>
               </div>
-              <p class="text-sm sm:text-base font-black text-purple-900">Rs. ${monAmt.toLocaleString()}</p>
+              <p class="text-sm sm:text-base font-black ${pal.accent}">Rs. ${monAmt.toLocaleString()}</p>
               <p class="text-[10px] font-semibold text-slate-500">Month Total</p>
             </div>
           `;
         }).join('');
       }
+      replayCardAnim(document.getElementById('sirSummaryCardsGrid'), 'anim-card-swap');
 
       renderSirPortalCalendarGrid(metrics.dailyEarningsByDate);
       renderSirPersonalChart(metrics);
@@ -1963,14 +2153,16 @@
               `;
             }).join('');
 
+        const pal = getGradePalette(g);
+        const gIdx = GRADE_LIST.indexOf(g);
         return `
-          <div class="bg-white rounded-2xl border border-purple-200/90 shadow-sm overflow-hidden card-hover">
-            <div class="bg-purple-50/80 px-3.5 sm:px-4 py-3 border-b border-purple-200 flex items-center justify-between gap-2">
+          <div style="--stagger:${gIdx}" class="bg-white rounded-2xl border-2 ${pal.border} shadow-sm overflow-hidden card-hover anim-stagger-card">
+            <div class="${pal.header} px-3.5 sm:px-4 py-3 border-b flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-purple-700 text-white font-black text-xs flex items-center justify-center shrink-0">G${g}</span>
-                <h3 class="text-xs sm:text-base font-extrabold text-purple-950">Grade ${g} — Students</h3>
+                <span class="w-7 h-7 rounded-lg ${pal.badge} font-black text-xs flex items-center justify-center shrink-0 shadow-xs">G${g}</span>
+                <h3 class="text-xs sm:text-base font-extrabold ${pal.title}">Grade ${g} — Students</h3>
               </div>
-              <span class="text-xs font-black bg-white text-purple-900 border border-purple-200 px-2.5 py-1 rounded-full shrink-0">
+              <span class="text-xs font-black border ${pal.pill} px-2.5 py-1 rounded-full shrink-0">
                 ${gradeStudents.length}
               </span>
             </div>
@@ -2133,6 +2325,7 @@
       document.getElementById('calSummaryTotalPresent').innerText = totalPresent;
       document.getElementById('calSummaryTotalAbsent').innerText = totalAbsent;
       document.getElementById('calSummaryTotalPaid').innerText = `Rs. ${totalPaidOnDate.toLocaleString()}`;
+      replayCardAnim(document.getElementById('calendarSummaryStrip'), 'anim-card-swap');
 
       const container = document.getElementById('calendarGradeByGradeContainer');
       if (!container) return;
@@ -2168,12 +2361,14 @@
               `;
             }).join('');
 
+        const pal = getGradePalette(g);
+        const gIdx = GRADE_LIST.indexOf(g);
         return `
-          <div class="bg-white rounded-2xl border border-purple-200/90 shadow-sm overflow-hidden">
-            <div class="bg-purple-50/80 px-3.5 sm:px-4 py-3 border-b border-purple-200 flex flex-wrap items-center justify-between gap-2">
+          <div style="--stagger:${gIdx}" class="bg-white rounded-2xl border-2 ${pal.border} shadow-sm overflow-hidden card-hover anim-stagger-card">
+            <div class="${pal.header} px-3.5 sm:px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg bg-purple-700 text-white font-black text-xs flex items-center justify-center shrink-0">G${g}</span>
-                <h3 class="text-xs sm:text-sm font-extrabold text-purple-950">Grade ${g} — ${selectedCalendarDate}</h3>
+                <span class="w-7 h-7 rounded-lg ${pal.badge} font-black text-xs flex items-center justify-center shrink-0 shadow-xs">G${g}</span>
+                <h3 class="text-xs sm:text-sm font-extrabold ${pal.title}">Grade ${g} — ${selectedCalendarDate}</h3>
               </div>
               <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold">
                 <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">P: ${presentInGrade.length}</span>
@@ -2263,10 +2458,11 @@
             `;
           }).join('');
 
+          const pal = getSubjectPalette(idx);
           return `
-            <div class="bg-purple-50/40 border-2 border-purple-200 rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div style="--stagger:${idx}" class="${pal.card} border-2 ${pal.border} rounded-2xl p-3.5 sm:p-4 space-y-3 card-hover anim-stagger-card">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-sm font-extrabold uppercase tracking-wider text-purple-950">${idx + 1}. ${s} Class</p>
+                <p class="text-sm font-extrabold uppercase tracking-wider ${pal.title}">${idx + 1}. ${s} Class</p>
                 ${canDelete ? `
                   <button type="button" onclick="deleteCustomSubject('${s.replace(/'/g, "\\'")}')"
                     class="text-[11px] font-extrabold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg btn-press">
@@ -2405,34 +2601,50 @@
       todayGradeFilter = gradeVal;
       updateFilterButtons('tfilter', gradeVal);
       renderTodayLog();
+      replayCardAnim(document.getElementById('todayLogList'), 'anim-card-swap');
     };
 
     window.setAbsentGradeFilter = (gradeVal) => {
       absentGradeFilter = gradeVal;
       updateFilterButtons('afilter', gradeVal);
       renderAbsentStudents();
+      replayCardAnim(document.getElementById('absentStudentsList'), 'anim-card-swap');
     };
 
     window.switchTab = (tab) => {
-      ['scan', 'register', 'calendar', 'history', 'report', 'settings'].forEach(t => {
+      const prevIdx = TAB_ORDER.indexOf(currentActiveTab);
+      const nextIdx = TAB_ORDER.indexOf(tab);
+      const slideAnim = nextIdx >= prevIdx ? 'anim-slide-right' : 'anim-slide-left';
+      currentActiveTab = tab;
+
+      const theme = TAB_THEMES[tab] || TAB_THEMES.scan;
+      applyTabThemeColors(tab);
+
+      TAB_ORDER.forEach(t => {
         const view = document.getElementById(`view-${t}`);
         const btn = document.getElementById(`tab-${t}`);
         const mbtn = document.getElementById(`mtab-${t}`);
         if (view) view.classList.add('hidden');
-        if (btn) btn.className = "py-2 rounded-xl text-purple-100 hover:text-white hover:bg-white/10 btn-press";
-        if (mbtn) mbtn.className = "flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold btn-press";
+        if (btn) btn.className = "py-2 rounded-xl text-white/85 hover:text-white hover:bg-white/15 tab-pill-transition btn-press";
+        if (mbtn) mbtn.className = "flex flex-col items-center justify-center py-1 rounded-xl text-slate-600 font-bold tab-pill-transition btn-press";
       });
+
       const activeView = document.getElementById(`view-${tab}`);
       const activeBtn = document.getElementById(`tab-${tab}`);
       const activeMbtn = document.getElementById(`mtab-${tab}`);
       if (activeView) {
         activeView.classList.remove('hidden');
-        activeView.classList.remove('anim-fade-up');
-        void activeView.offsetWidth;
-        activeView.classList.add('anim-fade-up');
+        replayCardAnim(activeView, slideAnim);
+        const cards = Array.from(activeView.children).filter(el => !el.classList.contains('hidden'));
+        cards.forEach((card, idx) => {
+          card.style.setProperty('--stagger', idx);
+          card.classList.remove('anim-stagger-card');
+          void card.offsetWidth;
+          card.classList.add('anim-stagger-card');
+        });
       }
-      if (activeBtn) activeBtn.className = "py-2 rounded-xl bg-white text-purple-800 shadow-sm btn-press";
-      if (activeMbtn) activeMbtn.className = "flex flex-col items-center justify-center py-1 rounded-xl bg-purple-100 text-purple-800 font-extrabold btn-press";
+      if (activeBtn) activeBtn.className = theme.desktopActive;
+      if (activeMbtn) activeMbtn.className = theme.mobileActive;
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (tab === 'register') renderGradeSectionsAndLists();
@@ -2497,19 +2709,23 @@
       const badge = document.getElementById('cardStatusBadge');
       const fullPaidBanner = document.getElementById('fullTargetPaidAlertBanner');
       const fullPaidSub = document.getElementById('fullTargetPaidAlertSub');
+      const actionCard = document.getElementById('studentActionCard');
 
       if (isFullyPaidAllClasses) {
         badge.innerText = "✓ ALL PAID";
         badge.className = "px-2.5 py-1 rounded-full text-[11px] font-black bg-emerald-600 text-white shadow-xs shrink-0";
+        if (actionCard) actionCard.className = "bg-gradient-to-br from-white to-emerald-50/50 rounded-2xl border-2 border-emerald-500 p-4 sm:p-5 shadow-lg space-y-4 anim-card-flip";
         fullPaidBanner.classList.remove('hidden');
         fullPaidSub.innerText = `All ${subjectsList.length} class(es) (${subjectsList.join(', ')}) target fee Rs. ${safeTarget.toLocaleString()} is 100% PAID.`;
       } else if (safePaid > 0) {
         badge.innerText = "PARTIAL";
         badge.className = "px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 shrink-0";
+        if (actionCard) actionCard.className = "bg-gradient-to-br from-white to-amber-50/40 rounded-2xl border-2 border-amber-500 p-4 sm:p-5 shadow-lg space-y-4 anim-card-flip";
         fullPaidBanner.classList.add('hidden');
       } else {
         badge.innerText = "NOT PAID";
         badge.className = "px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-700 shrink-0";
+        if (actionCard) actionCard.className = "bg-gradient-to-br from-white to-rose-50/40 rounded-2xl border-2 border-rose-400 p-4 sm:p-5 shadow-lg space-y-4 anim-card-flip";
         fullPaidBanner.classList.add('hidden');
       }
     }
@@ -2669,6 +2885,7 @@
 
       const actionCard = document.getElementById('studentActionCard');
       actionCard.classList.remove('hidden');
+      replayCardAnim(actionCard, 'anim-card-flip');
       document.getElementById('cardStudentId').innerText = stu.id;
       document.getElementById('cardStudentName').innerText = stu.name;
       document.getElementById('cardStudentMeta').innerText = `Grade ${stu.grade} • ${subs.length} Class(es) • Parent: ${stu.phone}`;
@@ -2693,6 +2910,7 @@
       window.switchTab('register');
       const editCard = document.getElementById('editStudentCard');
       editCard.classList.remove('hidden');
+      replayCardAnim(editCard, 'anim-card-flip');
       document.getElementById('editingStudentId').value = stu.id;
       document.getElementById('editFormTitle').innerText = `Edit Student (${stu.id})`;
 
@@ -2759,7 +2977,9 @@
 
     function showQrCardPreview(stu) {
       applyLogoEverywhere(currentLogoDataUrl);
-      document.getElementById('generatedQrSection').classList.remove('hidden');
+      const qrSection = document.getElementById('generatedQrSection');
+      qrSection.classList.remove('hidden');
+      replayCardAnim(qrSection, 'anim-card-flip');
       document.getElementById('qrCardIdText').innerText = stu.id;
       document.getElementById('qrCardNameText').innerText = stu.name;
       document.getElementById('qrCardGradeText').innerText = `Grade ${stu.grade} • Fee Rs. ${stu.fee}`;
@@ -3061,13 +3281,14 @@
       const lineBtn = document.getElementById('chartTypeLineBtn');
       if (barBtn && lineBtn) {
         barBtn.className = type === 'bar'
-          ? "px-3 py-1 rounded-lg bg-purple-700 text-white btn-press"
-          : "px-3 py-1 rounded-lg text-purple-900 hover:bg-purple-100 btn-press";
+          ? "px-3 py-1 rounded-lg bg-emerald-700 text-white tab-pill-transition btn-press"
+          : "px-3 py-1 rounded-lg text-emerald-900 hover:bg-emerald-100 tab-pill-transition btn-press";
         lineBtn.className = type === 'line'
-          ? "px-3 py-1 rounded-lg bg-purple-700 text-white btn-press"
-          : "px-3 py-1 rounded-lg text-purple-900 hover:bg-purple-100 btn-press";
+          ? "px-3 py-1 rounded-lg bg-teal-700 text-white tab-pill-transition btn-press"
+          : "px-3 py-1 rounded-lg text-emerald-900 hover:bg-emerald-100 tab-pill-transition btn-press";
       }
       renderSirsDailyEarningsChart();
+      replayCardAnim(document.getElementById('sirsChartWrapper'), 'anim-card-swap');
     };
 
     function computeDailySirEarningsMatrix() {
@@ -3269,15 +3490,16 @@
 
       const subGrid = document.getElementById('repSubjectCardsGrid');
       if (subGrid) {
-        subGrid.innerHTML = activeSubs.map(s => {
+        subGrid.innerHTML = activeSubs.map((s, sIdx) => {
           const st = computedSubjectStats[s];
+          const pal = getSubjectPalette(sIdx);
           const sirLabel = formatSirLabel(s);
           const safeId = s.replace(/[^a-zA-Z0-9_-]/g, '_');
           const safeSubArg = s.replace(/'/g, "\\'");
           const isSelected = selectedSub === s;
 
           return `
-            <div class="rounded-2xl p-3.5 sm:p-4 border-2 ${st.cleared ? 'bg-emerald-50/50 border-emerald-500' : (isSelected ? 'bg-purple-100/70 border-purple-500' : 'bg-white border-purple-200')} shadow-xs space-y-3">
+            <div style="--stagger:${sIdx}" class="rounded-2xl p-3.5 sm:p-4 border-2 ${st.cleared ? 'bg-gradient-to-br from-emerald-50 to-teal-50/70 border-emerald-500' : (isSelected ? `${pal.card} ${pal.border} ring-2 ring-emerald-400/50` : `${pal.card} ${pal.border}`)} shadow-sm space-y-3 card-hover anim-stagger-card">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
@@ -3597,16 +3819,17 @@
 
       const subGrid = document.getElementById('histSubjectBreakdownGrid');
       if (subGrid) {
-        subGrid.innerHTML = activeSubs.map(s => {
+        subGrid.innerHTML = activeSubs.map((s, sIdx) => {
           const sp = calcSplit25(subjectTotals[s] || 0);
+          const pal = getSubjectPalette(sIdx);
           return `
-            <div class="bg-purple-50/50 border border-purple-200 rounded-xl p-2.5 space-y-1">
+            <div style="--stagger:${sIdx}" class="${pal.card} border ${pal.border} rounded-xl p-2.5 space-y-1 card-hover anim-stagger-card">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold text-purple-900">${s}</span>
+                <span class="text-xs font-extrabold ${pal.title}">${s}</span>
                 <span class="text-xs font-black text-emerald-700">Rs. ${sp.total.toLocaleString()}</span>
               </div>
               <div class="flex items-center justify-between text-[10px] font-bold">
-                <span class="text-purple-800">25% Acad: Rs.${sp.academy25.toLocaleString()}</span>
+                <span class="${pal.sub}">25% Acad: Rs.${sp.academy25.toLocaleString()}</span>
                 <span class="text-slate-600">75% Sir: Rs.${sp.sir75.toLocaleString()}</span>
               </div>
             </div>
@@ -3616,12 +3839,15 @@
 
       const histGrid = document.getElementById('histGradeBreakdownGrid');
       if (histGrid) {
-        histGrid.innerHTML = GRADE_LIST.map(g => `
-          <div class="bg-purple-50/50 border border-purple-200 rounded-xl p-2.5 flex items-center justify-between">
-            <span class="text-xs font-extrabold text-purple-900">Grade ${g}</span>
-            <span class="text-xs font-black text-emerald-700">Rs. ${gradeTotals[g].toLocaleString()}</span>
-          </div>
-        `).join('');
+        histGrid.innerHTML = GRADE_LIST.map((g, gIdx) => {
+          const pal = getGradePalette(g);
+          return `
+            <div style="--stagger:${gIdx}" class="${pal.card} border ${pal.border} rounded-xl p-2.5 flex items-center justify-between card-hover anim-stagger-card">
+              <span class="text-xs font-extrabold ${pal.title}">Grade ${g}</span>
+              <span class="text-xs font-black ${pal.accent}">Rs. ${gradeTotals[g].toLocaleString()}</span>
+            </div>
+          `;
+        }).join('');
       }
 
       const payListEl = document.getElementById('pastPaymentsHistoryList');
@@ -3778,20 +4004,21 @@
       const gridEl = document.getElementById('repGradeCardsGrid');
       if (!gridEl) return;
 
-      gridEl.innerHTML = GRADE_LIST.map(g => {
+      gridEl.innerHTML = GRADE_LIST.map((g, gIdx) => {
+        const pal = getGradePalette(g);
         const stat = gradeStats[g] || { monthTotal: 0, paidCount: 0, todayTotal: 0 };
         const sp = calcSplit25(stat.monthTotal);
         const totalStudentsInGrade = Object.values(allStudents).filter(s => String(s.grade) === g).length;
         return `
-          <div class="bg-purple-50/50 border border-purple-200 rounded-xl p-3 space-y-1">
+          <div style="--stagger:${gIdx}" class="${pal.card} border ${pal.border} rounded-xl p-3 space-y-1 card-hover anim-stagger-card">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-purple-900">Grade ${g}</span>
-              <span class="text-[10px] font-bold bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">
+              <span class="text-xs font-extrabold uppercase tracking-wider ${pal.title}">Grade ${g}</span>
+              <span class="text-[10px] font-bold ${pal.badge} px-2 py-0.5 rounded-full">
                 ${stat.paidCount}/${totalStudentsInGrade}
               </span>
             </div>
             <p class="text-base sm:text-lg font-black text-slate-900">Rs. ${sp.total.toLocaleString()}</p>
-            <div class="text-[10px] sm:text-[11px] font-bold text-purple-800">
+            <div class="text-[10px] sm:text-[11px] font-bold ${pal.accent}">
               25%: Rs.${sp.academy25.toLocaleString()} • 75%: Rs.${sp.sir75.toLocaleString()}
             </div>
           </div>
