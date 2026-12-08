@@ -567,9 +567,30 @@
               <h2 id="cardStudentName" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5 break-words"></h2>
               <p id="cardStudentMeta" class="text-xs sm:text-sm text-slate-500 mt-0.5"></p>
               <p id="cardSubjectTeachersInfo" class="text-xs font-semibold text-purple-800 mt-1"></p>
+              <p id="cardWhatsAppInfo" class="text-xs font-bold text-emerald-700 mt-0.5"></p>
               <div id="cardSubjectsBadges" class="flex flex-wrap gap-1.5 mt-2"></div>
             </div>
-            <span id="cardStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold shrink-0"></span>
+            <div class="flex flex-col items-end gap-1.5 shrink-0">
+              <span id="cardStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-extrabold"></span>
+              <button type="button" onclick="shareStudentMonthlyReportWhatsApp()"
+                class="text-[11px] font-extrabold bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 px-2.5 py-1 rounded-lg btn-press">
+                📋 Monthly Card
+              </button>
+            </div>
+          </div>
+
+          <!-- Tute / Study Pack Issue Tracker for Current Month -->
+          <div class="bg-amber-50/70 border border-amber-300 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+              <input type="checkbox" id="tuteIssuedCheckbox" onchange="toggleTuteIssuedForActiveStudent()"
+                class="w-4 h-4 accent-amber-700 rounded shrink-0" />
+              <span class="text-xs font-extrabold text-amber-950">
+                📚 Tute / Paper Issued (<span id="tuteMonthBadgeLabel"></span>)
+              </span>
+            </label>
+            <span id="tuteStatusPill" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">
+              Not Issued
+            </span>
           </div>
 
           <div class="grid grid-cols-3 gap-2 bg-purple-50/60 border border-purple-200/80 p-3 rounded-xl text-center">
@@ -688,9 +709,15 @@
         <!-- Absent Students List -->
         <div class="bg-white rounded-2xl border border-purple-200/90 p-4 sm:p-5 shadow-sm card-hover space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900">Absent Students Today</h3>
-              <p class="text-xs text-slate-400">Students not scanned yet today</p>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Absent Students Today</h3>
+                <p class="text-xs text-slate-400">Students not scanned yet today</p>
+              </div>
+              <button type="button" onclick="sendBulkAbsenteeSms()"
+                class="text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl shadow-xs btn-press shrink-0">
+                📨 Bulk Absent SMS
+              </button>
             </div>
             <div class="flex items-center gap-1 overflow-x-auto no-scrollbar bg-purple-50 p-1 rounded-xl border border-purple-200 text-xs font-bold">
               <button type="button" onclick="setAbsentGradeFilter('ALL')" id="afilter-ALL" class="px-2.5 py-1 rounded-lg bg-purple-700 text-white btn-press shrink-0">All</button>
@@ -704,6 +731,29 @@
           </div>
           <div id="absentStudentsList" class="divide-y divide-purple-50 text-sm max-h-60 overflow-y-auto">
             <p class="text-xs text-slate-400 py-2">Loading absent list...</p>
+          </div>
+        </div>
+
+        <!-- Fee Defaulters / Pending Balance Filter -->
+        <div class="bg-white rounded-2xl border-2 border-amber-300 p-4 sm:p-5 shadow-sm card-hover space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-amber-950">💳 Pending Fee Defaulters (<span id="defaulterMonthLabel"></span>)</h3>
+              <p class="text-xs text-slate-500">Students with remaining balance &gt; Rs. 0</p>
+            </div>
+            <select id="defaulterGradeSelect" onchange="renderFeeDefaultersList()"
+              class="bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-xs font-extrabold text-amber-950 outline-none">
+              <option value="ALL">All Grades (6–11)</option>
+              <option value="6">Grade 6</option>
+              <option value="7">Grade 7</option>
+              <option value="8">Grade 8</option>
+              <option value="9">Grade 9</option>
+              <option value="10">Grade 10</option>
+              <option value="11">Grade 11</option>
+            </select>
+          </div>
+          <div id="feeDefaultersList" class="divide-y divide-amber-100 text-xs sm:text-sm max-h-64 overflow-y-auto">
+            <p class="text-xs text-slate-400 py-2">Loading pending balances...</p>
           </div>
         </div>
       </section>
@@ -722,7 +772,7 @@
             </span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label for="regName" class="block text-xs font-bold text-slate-700 mb-1">Student Name</label>
               <input type="text" id="regName" placeholder="e.g. Kavindu Perera"
@@ -746,6 +796,12 @@
               <label for="regPhone" class="block text-xs font-bold text-slate-700 mb-1">Parent Phone (Auto SMS)</label>
               <input type="tel" id="regPhone" placeholder="0771234567"
                 class="w-full bg-purple-50/40 border border-purple-200 focus:bg-white focus:border-purple-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+            </div>
+
+            <div>
+              <label for="regWhatsApp" class="block text-xs font-bold text-emerald-800 mb-1">Student WhatsApp No.</label>
+              <input type="tel" id="regWhatsApp" placeholder="0779876543 (optional)"
+                class="w-full bg-emerald-50/40 border border-emerald-200 focus:bg-white focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
             </div>
           </div>
 
@@ -782,7 +838,7 @@
 
           <input type="hidden" id="editingStudentId" value="" />
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Student Name</label>
               <input type="text" id="editName"
@@ -804,6 +860,11 @@
               <label class="block text-xs font-bold text-slate-700 mb-1">Parent Phone</label>
               <input type="tel" id="editPhone"
                 class="w-full bg-purple-50/40 border border-purple-200 focus:bg-white focus:border-purple-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-emerald-800 mb-1">Student WhatsApp No.</label>
+              <input type="tel" id="editWhatsApp"
+                class="w-full bg-emerald-50/40 border border-emerald-200 focus:bg-white focus:border-emerald-600 rounded-xl px-3.5 py-2.5 text-sm outline-none" />
             </div>
           </div>
 
@@ -858,6 +919,32 @@
           <p id="qrMobileSaveHint" class="text-[11px] text-slate-500">
             Tip: On mobile, you can also press &amp; hold the QR image to save directly.
           </p>
+        </div>
+
+        <!-- Bulk Grade QR Cards Sheet (A4 Print / PDF Ready) -->
+        <div class="bg-white rounded-2xl border-2 border-indigo-300 p-4 sm:p-5 shadow-sm card-hover space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-indigo-950">🖨️ Bulk Grade QR Cards Sheet (A4 Print)</h3>
+              <p class="text-xs text-slate-500">Generate all QR ID cards for a selected Grade in an A4 grid to print or save as PDF.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="bulkQrGradeSelect"
+                class="bg-indigo-50 border border-indigo-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-extrabold text-indigo-950 outline-none">
+                <option value="ALL">All Grades (6–11)</option>
+                <option value="6">Grade 6</option>
+                <option value="7">Grade 7</option>
+                <option value="8">Grade 8</option>
+                <option value="9">Grade 9</option>
+                <option value="10">Grade 10</option>
+                <option value="11">Grade 11</option>
+              </select>
+              <button type="button" onclick="openBulkQrPrintSheet()"
+                class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs btn-press">
+                Generate Print Sheet
+              </button>
+            </div>
+          </div>
         </div>
 
         <div class="bg-emerald-50/80 border-2 border-emerald-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1302,6 +1389,26 @@
           </button>
         </div>
 
+        <!-- JSON Backup & Restore Card -->
+        <div class="bg-white rounded-2xl border-2 border-sky-300 p-4 sm:p-5 shadow-sm space-y-3">
+          <div>
+            <h2 class="text-base font-extrabold text-sky-950">💾 JSON Backup &amp; Restore</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Download a complete JSON backup of students, payments, attendance, tutes, and settings — or restore from a JSON file.
+            </p>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <button type="button" onclick="downloadSystemJsonBackup()"
+              class="w-full sm:w-auto bg-sky-700 hover:bg-sky-800 text-white px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold shadow-xs btn-press">
+              ⬇️ Download JSON Backup
+            </button>
+            <label class="w-full sm:w-auto bg-sky-50 hover:bg-sky-100 text-sky-900 border border-sky-300 px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold cursor-pointer text-center btn-press">
+              ⬆️ Restore JSON File
+              <input type="file" id="restoreJsonFileInput" accept=".json,application/json" onchange="restoreSystemJsonBackup(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+
         <!-- Clear Old Fees & History Card -->
         <div class="bg-rose-50/60 rounded-2xl border border-rose-200 p-4 sm:p-5 shadow-sm space-y-3">
           <div>
@@ -1420,6 +1527,8 @@
     let selectedMonthPaymentsMap = {};
     let allSirSettlementsData = {};
     let dismissedAbsentTodayMap = {};
+    let tutesIssuedMonthMap = {};
+    let allTutesData = {};
     let activeStudent = null;
     let activePaidSoFar = 0;
     let html5QrCode = null;
@@ -2130,6 +2239,7 @@
         btn.innerText = "Generating QR...";
       }
 
+      const whatsapp = (document.getElementById('regWhatsApp')?.value || "").trim() || phone;
       const newId = getNextMStudentId();
       const studentObj = {
         id: newId,
@@ -2138,6 +2248,7 @@
         subjects,
         fee,
         phone,
+        whatsapp,
         createdAt: todayStr
       };
 
@@ -2150,6 +2261,7 @@
         await set(ref(db, `students/${newId}`), studentObj);
         document.getElementById('regName').value = "";
         document.getElementById('regPhone').value = "";
+        if (document.getElementById('regWhatsApp')) document.getElementById('regWhatsApp').value = "";
         document.querySelectorAll('#regSubjectsCheckboxes input[type="checkbox"]').forEach(cb => { cb.checked = false; });
         recalcUnifiedRegFee();
       } catch (err) {
@@ -2192,7 +2304,10 @@
                   <td class="px-2.5 py-2.5 font-mono text-xs font-extrabold text-purple-900 whitespace-nowrap">${s.id}</td>
                   <td class="px-2.5 py-2.5 text-xs sm:text-sm font-extrabold text-slate-900 whitespace-nowrap">${s.name}</td>
                   <td class="px-2.5 py-2.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${sSubs || '-'}</td>
-                  <td class="px-2.5 py-2.5 text-xs font-bold text-slate-600 whitespace-nowrap">${s.phone || '-'}</td>
+                  <td class="px-2.5 py-2.5 text-xs font-bold text-slate-600 whitespace-nowrap">
+                    <div>${s.phone || '-'}</div>
+                    ${s.whatsapp ? `<div class="text-[10px] text-emerald-700 font-extrabold">WA: ${s.whatsapp}</div>` : ''}
+                  </td>
                   <td class="px-2.5 py-2.5 text-xs font-extrabold text-emerald-700 whitespace-nowrap">Rs. ${Number(s.fee || 0).toLocaleString()}</td>
                   <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1">
@@ -2232,7 +2347,7 @@
                     <th class="px-2.5 py-2">ID</th>
                     <th class="px-2.5 py-2">Student Name</th>
                     <th class="px-2.5 py-2">Subjects</th>
-                    <th class="px-2.5 py-2">Phone</th>
+                    <th class="px-2.5 py-2">Phone / WA</th>
                     <th class="px-2.5 py-2">Fee</th>
                     <th class="px-2.5 py-2 text-right">Actions</th>
                   </tr>
@@ -2958,6 +3073,10 @@
       document.getElementById('cardStudentName').innerText = stu.name;
       document.getElementById('cardStudentMeta').innerText = `Grade ${stu.grade} • ${subs.length} Class(es) • Parent: ${stu.phone}`;
       document.getElementById('cardSubjectTeachersInfo').innerText = getSubjectTeachersSummary(subs);
+      const waNo = stu.whatsapp || stu.phone || "-";
+      const waSafe = String(waNo).replace(/'/g, "\'");
+      document.getElementById('cardWhatsAppInfo').innerHTML = `💬 Student WhatsApp: <a href="https://wa.me/${formatSriLankaWaNumber(waNo)}" target="_blank" class="underline hover:text-emerald-900">${waNo}</a>`;
+      syncTuteUiForStudent(id);
 
       document.getElementById('cardSubjectsBadges').innerHTML = subs.map(s =>
         `<span class="bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold px-2.5 py-0.5 rounded-full">${s}</span>`
@@ -3010,6 +3129,7 @@
       document.getElementById('editName').value = stu.name || "";
       document.getElementById('editGrade').value = String(stu.grade || 6);
       document.getElementById('editPhone').value = stu.phone || "";
+      if (document.getElementById('editWhatsApp')) document.getElementById('editWhatsApp').value = stu.whatsapp || stu.phone || "";
       document.getElementById('editFee').value = Number(stu.fee || 0);
 
       renderEditSubjectsCheckboxes(new Set(stu.subjects || []));
@@ -3042,6 +3162,7 @@
       const name = document.getElementById('editName').value.trim();
       const grade = document.getElementById('editGrade').value;
       const phone = document.getElementById('editPhone').value.trim();
+      const whatsapp = (document.getElementById('editWhatsApp')?.value || "").trim() || phone;
       const fee = Number(document.getElementById('editFee').value) || 0;
       const subjects = [];
       document.querySelectorAll('#editSubjectsCheckboxes input[type="checkbox"]').forEach(cb => {
@@ -3053,7 +3174,7 @@
 
       try {
         const existing = allStudents[editingId];
-        const updatedObj = { ...existing, name, grade: Number(grade), subjects, fee, phone };
+        const updatedObj = { ...existing, name, grade: Number(grade), subjects, fee, phone, whatsapp };
 
         await set(ref(db, `students/${editingId}`), updatedObj);
         allStudents[editingId] = updatedObj;
@@ -4729,6 +4850,292 @@
       subscribeToReportMonth(selectedReportMonth);
     };
 
+
+    // ==================== HELPER: FORMAT SRI LANKA WHATSAPP NUMBER ====================
+    function formatSriLankaWaNumber(rawPhone) {
+      const digits = String(rawPhone || "").replace(/\D/g, "");
+      if (digits.startsWith("94")) return digits;
+      if (digits.startsWith("0")) return "94" + digits.slice(1);
+      if (digits.length === 9) return "94" + digits;
+      return digits;
+    }
+
+    // ==================== FEATURE 1: BULK A4 GRADE QR CARDS PRINT SHEET ====================
+    window.openBulkQrPrintSheet = () => {
+      const selectedGrade = document.getElementById('bulkQrGradeSelect')?.value || "ALL";
+      const list = Object.values(allStudents)
+        .filter(s => selectedGrade === "ALL" || String(s.grade) === selectedGrade)
+        .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+
+      if (list.length === 0) {
+        return alert("No students found for the selected grade.");
+      }
+
+      const printWin = window.open("", "_blank");
+      if (!printWin) return alert("Please allow pop-ups in your browser to open the A4 print sheet.");
+
+      const cardsHtml = list.map(stu => {
+        const qrCanvas = renderQrCanvasAndImg(stu.id, 160);
+        const qrSrc = qrCanvas ? qrCanvas.toDataURL('image/png') : "";
+        return `
+          <div class="qr-card">
+            <div class="school">MUSEUM ACADEMY</div>
+            <div class="sub">STUDENT QR CARD</div>
+            ${qrSrc ? `<img src="${qrSrc}" alt="QR ${stu.id}" class="qr-img" />` : `<div class="qr-err">${stu.id}</div>`}
+            <div class="stu-id">${stu.id}</div>
+            <div class="stu-name">${stu.name}</div>
+            <div class="stu-meta">Grade ${stu.grade} • Rs. ${Number(stu.fee || 0).toLocaleString()}</div>
+            <div class="stu-subs">${(stu.subjects || []).join(" • ")}</div>
+          </div>
+        `;
+      }).join('');
+
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta charset="UTF-8" />
+          <title>Museum Academy QR Cards (${selectedGrade === 'ALL' ? 'All Grades' : 'Grade ' + selectedGrade})</title>
+          <style>
+            @page { size: A4 portrait; margin: 10mm; }
+            body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: #fff; color: #0f172a; }
+            .toolbar { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #f3e8ff; border-bottom: 1px solid #d8b4fe; }
+            .toolbar button { background: #6b21a8; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; font-weight: bold; cursor: pointer; }
+            .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 10px; }
+            .qr-card { border: 2px solid #c084fc; border-radius: 12px; padding: 10px; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+            .school { font-size: 11px; font-weight: 900; color: #581c87; letter-spacing: 0.5px; }
+            .sub { font-size: 8px; font-weight: 700; color: #6b7280; margin-bottom: 6px; }
+            .qr-img { width: 112px; height: 112px; object-fit: contain; margin: 0 auto; display: block; }
+            .stu-id { font-family: monospace; font-size: 13px; font-weight: 900; margin-top: 6px; color: #0f172a; }
+            .stu-name { font-size: 11px; font-weight: 800; color: #1e293b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .stu-meta { font-size: 9px; color: #475569; margin-top: 2px; }
+            .stu-subs { font-size: 9px; font-weight: 700; color: #6b21a8; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            @media print { .toolbar { display: none !important; } .grid { padding: 0; } }
+          </style>
+        </head>
+        <body>
+          <div class="toolbar">
+            <div><strong>Museum Academy QR Sheet</strong> — ${list.length} Student Card(s)</div>
+            <button onclick="window.print()">🖨️ Print / Save PDF</button>
+          </div>
+          <div class="grid">${cardsHtml}</div>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+    };
+
+    // ==================== FEATURE 2: AUTOMATIC ABSENTEE BULK SMS ====================
+    window.sendBulkAbsenteeSms = async () => {
+      const candidates = Object.values(allStudents).filter(s => {
+        if (absentGradeFilter !== 'ALL' && String(s.grade) !== absentGradeFilter) return false;
+        return !todayAttendanceMap[s.id] && !dismissedAbsentTodayMap[s.id] && Boolean(s.phone);
+      });
+
+      if (candidates.length === 0) {
+        return alert("No absent students with phone numbers found in the current filter today.");
+      }
+
+      const ok = confirm(`Send Sinhala Absentee SMS to ${candidates.length} parent(s) for today (${todayStr})?`);
+      if (!ok) return;
+
+      let sentCount = 0;
+      for (const stu of candidates) {
+        const subsStr = (stu.subjects || []).join(", ") || "පන්ති";
+        const msg = `Museum Academy (${todayStr}): ඔබේ දරුවා වන ${stu.name} (${stu.id} - Grade ${stu.grade}) අද දින ${subsStr} පන්තියට පැමිණ නැත.`;
+        await triggerSmsWebhook(stu.phone, msg);
+        sentCount++;
+      }
+
+      alert(`✓ Absentee SMS dispatched for ${sentCount} student(s).`);
+    };
+
+    // ==================== FEATURE 3: STUDENT MONTHLY ATTENDANCE & PAYMENT REPORT CARD ====================
+    window.shareStudentMonthlyReportWhatsApp = () => {
+      if (!activeStudent) return;
+      const stu = activeStudent;
+      let presentDays = 0;
+      Object.entries(allAttendanceData || {}).forEach(([dKey, dayObj]) => {
+        if (dKey.startsWith(currentMonthStr) && dayObj && dayObj[stu.id]) {
+          presentDays++;
+        }
+      });
+
+      const targetFee = Number(stu.fee || 0);
+      const paidAmt = Number(activePaidSoFar || 0);
+      const balAmt = Math.max(0, targetFee - paidAmt);
+      const tuteIssued = Boolean(tutesIssuedMonthMap?.[stu.id]?.issued);
+
+      const reportText =
+        `📋 *Museum Academy — මාසික වාර්තාව (${formatMonthLabel(currentMonthStr)})*\n` +
+        `👤 ශිෂ්‍යයා: *${stu.name}* (${stu.id})\n` +
+        `🎓 ශ්‍රේණිය: Grade ${stu.grade}\n` +
+        `📚 විෂයන්: ${(stu.subjects || []).join(", ")}\n` +
+        `✅ පැමිණි දින: *${presentDays} දින*\n` +
+        `💰 අදාළ ගාස්තුව: Rs. ${targetFee.toLocaleString()}\n` +
+        `💵 ගෙවා ඇති මුදල: Rs. ${paidAmt.toLocaleString()}\n` +
+        `📌 ඉතිරි ශේෂය: *Rs. ${balAmt.toLocaleString()}*\n` +
+        `📚 ටියුට් ලබා දීම: ${tuteIssued ? "ලබා දී ඇත ✓" : "තවම ලබා දී නැත"}`;
+
+      const targetWa = stu.whatsapp || stu.phone || "";
+      const waDigits = formatSriLankaWaNumber(targetWa);
+      const url = waDigits
+        ? `https://wa.me/${waDigits}?text=${encodeURIComponent(reportText)}`
+        : `https://wa.me/?text=${encodeURIComponent(reportText)}`;
+      window.open(url, "_blank");
+    };
+
+    // ==================== FEATURE 4: TUTE / STUDY PACK ISSUE TRACKER ====================
+    function syncTuteUiForStudent(stuId) {
+      const labelEl = document.getElementById('tuteMonthBadgeLabel');
+      const cbEl = document.getElementById('tuteIssuedCheckbox');
+      const pillEl = document.getElementById('tuteStatusPill');
+      if (labelEl) labelEl.innerText = formatMonthLabel(currentMonthStr);
+      if (!cbEl || !pillEl) return;
+
+      const info = tutesIssuedMonthMap?.[stuId];
+      const isIssued = Boolean(info?.issued);
+      cbEl.checked = isIssued;
+
+      if (isIssued) {
+        pillEl.innerText = `Issued ✓ (${info.date || todayStr})`;
+        pillEl.className = "text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+      } else {
+        pillEl.innerText = "Not Issued";
+        pillEl.className = "text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700";
+      }
+    }
+
+    window.toggleTuteIssuedForActiveStudent = async () => {
+      if (!activeStudent || !db) return;
+      const checked = Boolean(document.getElementById('tuteIssuedCheckbox')?.checked);
+      const stuId = activeStudent.id;
+      if (checked) {
+        await set(ref(db, `tutes/${currentMonthStr}/${stuId}`), {
+          issued: true,
+          date: todayStr,
+          studentName: activeStudent.name
+        });
+      } else {
+        await remove(ref(db, `tutes/${currentMonthStr}/${stuId}`));
+      }
+    };
+
+    // ==================== FEATURE 5: FEE DEFAULTERS & PENDING BALANCE FILTER ====================
+    function renderFeeDefaultersList() {
+      const listEl = document.getElementById('feeDefaultersList');
+      const monthLabelEl = document.getElementById('defaulterMonthLabel');
+      const gradeFilter = document.getElementById('defaulterGradeSelect')?.value || "ALL";
+      if (monthLabelEl) monthLabelEl.innerText = formatMonthLabel(currentMonthStr);
+      if (!listEl) return;
+
+      const monthPays = allPaymentsData?.[currentMonthStr] || {};
+      const defaulters = [];
+
+      Object.values(allStudents)
+        .filter(s => gradeFilter === "ALL" || String(s.grade) === gradeFilter)
+        .sort((a, b) => String(a.id).localeCompare(String(b.id)))
+        .forEach(s => {
+          const target = Number(s.fee || 0);
+          const paid = Number(monthPays[s.id]?.totalPaid || 0);
+          const bal = Math.max(0, target - paid);
+          if (bal > 0) {
+            defaulters.push({ ...s, paid, bal });
+          }
+        });
+
+      if (defaulters.length === 0) {
+        listEl.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-2">✓ No pending balances in this grade for ${formatMonthLabel(currentMonthStr)}!</p>`;
+        return;
+      }
+
+      listEl.innerHTML = defaulters.map(d => {
+        const waNum = formatSriLankaWaNumber(d.whatsapp || d.phone || "");
+        const reminderMsg = `Museum Academy (${formatMonthLabel(currentMonthStr)}): ${d.name} (${d.id} - Grade ${d.grade}) හි ඉතිරි පන්ති ගාස්තුව Rs.${d.bal.toLocaleString()} (ගෙවූ මුදල Rs.${d.paid.toLocaleString()}).`;
+        const waHref = waNum ? `https://wa.me/${waNum}?text=${encodeURIComponent(reminderMsg)}` : "";
+        return `
+          <div class="py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <span class="font-mono font-bold text-amber-950">${d.id}</span> • <span class="font-bold text-slate-900">${d.name}</span>
+              <span class="text-[11px] text-slate-500 block">Gr ${d.grade} • Paid Rs.${d.paid.toLocaleString()} / Target Rs.${Number(d.fee || 0).toLocaleString()}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span class="text-xs font-black text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-lg">
+                Bal Rs.${d.bal.toLocaleString()}
+              </span>
+              ${waHref ? `
+                <a href="${waHref}" target="_blank"
+                  class="text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg btn-press">
+                  WA
+                </a>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== FEATURE 6: AUTOMATIC JSON BACKUP & RESTORE ====================
+    window.downloadSystemJsonBackup = () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        academy: "Museum Academy",
+        settings: {
+          subjectFees: feeConfig,
+          sms: smsSettings
+        },
+        students: allStudents,
+        payments: allPaymentsData,
+        attendance: allAttendanceData,
+        sirSettlements: allSirSettlementsData,
+        tutes: allTutesData
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `MuseumAcademy_Backup_${todayStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    };
+
+    window.restoreSystemJsonBackup = async (event) => {
+      const file = event?.target?.files?.[0];
+      if (!file || !db) return;
+
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!parsed || typeof parsed !== "object") {
+          return alert("Invalid JSON backup file.");
+        }
+
+        const ok = confirm(`Restore backup from "${file.name}" into Firebase? This will overwrite matching nodes.`);
+        if (!ok) return;
+
+        const updates = {};
+        if (parsed.students && typeof parsed.students === "object") updates["students"] = parsed.students;
+        if (parsed.payments && typeof parsed.payments === "object") updates["payments"] = parsed.payments;
+        if (parsed.attendance && typeof parsed.attendance === "object") updates["attendance"] = parsed.attendance;
+        if (parsed.sirSettlements && typeof parsed.sirSettlements === "object") updates["sirSettlements"] = parsed.sirSettlements;
+        if (parsed.tutes && typeof parsed.tutes === "object") updates["tutes"] = parsed.tutes;
+        if (parsed.settings?.subjectFees) updates["settings/subjectFees"] = parsed.settings.subjectFees;
+        if (parsed.settings?.sms) updates["settings/sms"] = parsed.settings.sms;
+
+        if (Object.keys(updates).length > 0) {
+          await update(ref(db), updates);
+        }
+        alert("✓ System backup restored successfully!");
+      } catch (err) {
+        console.error(err);
+        alert("Failed to restore JSON backup: " + (err?.message || "Invalid JSON"));
+      } finally {
+        event.target.value = "";
+      }
+    };
+
     function initFirebaseSystem() {
       if (firebaseInitialized) return;
       firebaseInitialized = true;
@@ -4800,6 +5207,12 @@
           }
         });
 
+        onValue(ref(db, 'tutes'), (snap) => {
+          allTutesData = snap.exists() ? snap.val() : {};
+          tutesIssuedMonthMap = allTutesData[currentMonthStr] || {};
+          if (activeStudent) syncTuteUiForStudent(activeStudent.id);
+        });
+
         onValue(ref(db, 'students'), (snap) => {
           allStudents = snap.exists() ? snap.val() : {};
           if (activeStudent && allStudents[activeStudent.id]) {
@@ -4808,6 +5221,7 @@
           }
           renderGradeSectionsAndLists();
           renderAbsentStudents();
+          renderFeeDefaultersList();
           renderCalendarAttendanceView();
           renderAllHistoryViews();
           recomputeReportView();
@@ -4817,6 +5231,7 @@
         onValue(ref(db, 'payments'), (snap) => {
           allPaymentsData = snap.exists() ? snap.val() : {};
           renderAllHistoryViews();
+          renderFeeDefaultersList();
           if (activeStudent) refreshMidPageSmsTemplates();
           if (loggedInSirSubject) renderSirPortalDashboard();
         });
