@@ -12,7 +12,7 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-    * {
+- {
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
     }
@@ -1331,17 +1331,6 @@
     const GRADE_LIST = ["6", "7", "8", "9", "10", "11"];
     const ACADEMY_COMMISSION_RATE = 0.25;
 
-    function getLocalDateStr(d = new Date()) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const day = String(d.getDate()).padStart(2, '0');
-      return `${y}-${m}-${day}`;
-    }
-
-    function getLocalTimeStr(d = new Date()) {
-      return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    }
-
     let currentLogoDataUrl = localStorage.getItem(LOCAL_LOGO_KEY) || "";
     let currentLoginRole = "sir";
     let loggedInSirSubject = null;
@@ -1387,7 +1376,7 @@
     };
 
     const now = new Date();
-    const todayStr = getLocalDateStr(now);
+    const todayStr = now.toISOString().split('T')[0];
     const currentMonthStr = todayStr.slice(0, 7);
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -1643,7 +1632,7 @@
       document.getElementById('loginErrorMsg').classList.add('hidden');
 
       if (role === 'sir') {
-        sirTab.className = "py-2.5 rounded-xl bg-purple-700 text-white shadow-xs tab-pill-transition btn-press";
+        sirTab.className = "py-2.5 rounded-xl bg-purple-700 text-white shadow-sm tab-pill-transition btn-press";
         adminTab.className = "py-2.5 rounded-xl text-purple-900 hover:bg-purple-200/70 tab-pill-transition btn-press";
         if (toggleWrap) toggleWrap.className = "grid grid-cols-2 gap-1.5 bg-purple-100 p-1 rounded-2xl border border-purple-200 text-xs font-extrabold transition-colors duration-300";
         if (cardBox) cardBox.className = "w-full max-w-sm bg-white rounded-3xl border-2 border-purple-300 shadow-2xl p-5 sm:p-6 space-y-4 sm:space-y-5 my-auto transition-colors duration-300";
@@ -1652,7 +1641,7 @@
         subWrapper.classList.remove('hidden');
         populateLoginSubjectDropdown();
       } else {
-        adminTab.className = "py-2.5 rounded-xl bg-emerald-700 text-white shadow-xs tab-pill-transition btn-press";
+        adminTab.className = "py-2.5 rounded-xl bg-emerald-700 text-white shadow-sm tab-pill-transition btn-press";
         sirTab.className = "py-2.5 rounded-xl text-emerald-900 hover:bg-emerald-200/70 tab-pill-transition btn-press";
         if (toggleWrap) toggleWrap.className = "grid grid-cols-2 gap-1.5 bg-emerald-100 p-1 rounded-2xl border border-emerald-200 text-xs font-extrabold transition-colors duration-300";
         if (cardBox) cardBox.className = "w-full max-w-sm bg-white rounded-3xl border-2 border-emerald-400 shadow-2xl p-5 sm:p-6 space-y-4 sm:space-y-5 my-auto transition-colors duration-300";
@@ -2920,7 +2909,7 @@
       const remainingBal = Math.max(0, targetFee - activePaidSoFar);
       const isAlreadyFullyPaid = targetFee > 0 && remainingBal === 0;
       const subs = stu.subjects || [];
-      const timeNow = getLocalTimeStr(new Date());
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const existingAtt = todayAttendanceMap[id];
       const alreadyScannedToday = Boolean(existingAtt);
 
@@ -3754,7 +3743,7 @@
     window.processAttendanceAndPayment = async () => {
       if (!activeStudent || !db) return;
       const payNow = Math.max(0, Number(document.getElementById('payAmountInput').value) || 0);
-      const timeNow = getLocalTimeStr(new Date());
+      const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const subs = activeStudent.subjects || [];
 
       const prevPaidToday = Number(todayAttendanceMap[activeStudent.id]?.paidToday || 0);
@@ -4135,307 +4124,460 @@
         }
       });
 
-      const overallSplit = calcSplit25(overallMonthTotal);
+      const overallMonthSplit = calcSplit25(overallMonthTotal);
       const overallTodaySplit = calcSplit25(overallTodayTotal);
 
-      document.getElementById('repMonthTotal').innerText = `Rs. ${overallMonthTotal.toLocaleString()}`;
-      document.getElementById('repAcademy25Total').innerText = `Rs. ${overallSplit.academy25.toLocaleString()}`;
-      document.getElementById('repSirs75Total').innerText = `Rs. ${overallSplit.sir75.toLocaleString()}`;
-      document.getElementById('repSirsPaidTotal').innerText = `Paid: Rs. ${totalSirsPaidAcrossScope.toLocaleString()}`;
-      document.getElementById('repSirsBalanceTotal').innerText = `Bal: Rs. ${totalSirsBalanceAcrossScope.toLocaleString()}`;
-      document.getElementById('repTodayCollection').innerText = `Rs. ${overallTodayTotal.toLocaleString()}`;
-      document.getElementById('repTodayAcademy25').innerText = `Rs. ${overallTodaySplit.academy25.toLocaleString()}`;
-      document.getElementById('repTodaySirs75').innerText = `Rs. ${overallTodaySplit.sir75.toLocaleString()}`;
-      document.getElementById('repPaidStudentsCount').innerText = overallPaidCount;
-
-      const todayPresentCount = selectedSub === "ALL"
-        ? Object.keys(todayAttendanceMap || {}).length
-        : (subStats[selectedSub]?.todayPresent || 0);
-      document.getElementById('repTodayPresent').innerText = isCurrentMonth ? todayPresentCount : 0;
-
-      const subCardsGrid = document.getElementById('repSubjectCardsGrid');
-      if (subCardsGrid) {
-        subCardsGrid.innerHTML = activeSubs.map((s, idx) => {
+      const subGrid = document.getElementById('repSubjectCardsGrid');
+      if (subGrid) {
+        subGrid.innerHTML = activeSubs.map((s, sIdx) => {
           const st = computedSubjectStats[s];
+          const pal = getSubjectPalette(sIdx);
           const sirLabel = formatSirLabel(s);
           const safeId = s.replace(/[^a-zA-Z0-9_-]/g, '_');
-          const escapedSub = s.replace(/'/g, "\\'");
-          const pal = getSubjectPalette(idx);
+          const safeSubArg = s.replace(/'/g, "\\'");
+          const isSelected = selectedSub === s;
 
           return `
-            <div style="--stagger:${idx}" class="${st.cleared ? 'bg-gradient-to-br from-emerald-50/90 to-teal-50/70' : pal.card} border-2 ${st.cleared ? 'border-emerald-400' : pal.border} rounded-2xl p-3.5 sm:p-4 space-y-3 card-hover anim-stagger-card">
+            <div style="--stagger:${sIdx}" class="rounded-2xl p-3.5 sm:p-4 border-2 ${st.cleared ? 'bg-gradient-to-br from-emerald-50 to-teal-50/70 border-emerald-500' : (isSelected ? `${pal.card} ${pal.border} ring-2 ring-emerald-400/50` : `${pal.card} ${pal.border}`)} shadow-sm space-y-3 card-hover anim-stagger-card">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
-                  <h4 class="text-sm sm:text-base font-extrabold ${pal.title} truncate">${s} Class</h4>
-                  <p class="text-[11px] sm:text-xs font-semibold ${pal.sub} truncate">${sirLabel}</p>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-purple-950">${s} Class</span>
+                    ${st.cleared
+                      ? `<span class="inline-flex items-center gap-1 text-[10px] font-black bg-emerald-700 text-white px-2 py-0.5 rounded-full">🔒 CLEARED ✓</span>`
+                      : `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">PENDING</span>`
+                    }
+                  </div>
+                  <p class="text-xs font-bold text-purple-800 mt-0.5 truncate">${sirLabel}</p>
                 </div>
-                <button type="button" onclick="toggleSirPaymentClearTick('${escapedSub}')"
-                  class="px-3 py-1.5 rounded-xl text-[11px] font-black shadow-xs shrink-0 ${
-                    st.cleared
-                      ? 'bg-emerald-600 text-white cursor-not-allowed'
-                      : 'bg-white hover:bg-emerald-50 text-purple-950 border-2 border-purple-300 btn-press'
-                  }">
-                  ${st.cleared ? '🔒 Cleared ✓' : '☐ Clear'}
-                </button>
+
+                ${st.cleared
+                  ? `<span class="px-2.5 py-1 rounded-xl text-[11px] font-black bg-slate-200 text-slate-700 border border-slate-300 select-none shrink-0">
+                       🔒 Locked
+                     </span>`
+                  : `<button type="button" onclick="toggleSirPaymentClearTick('${safeSubArg}')"
+                       class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition btn-press shrink-0 bg-purple-50 text-purple-900 border-purple-300 hover:bg-purple-100">
+                       ☐ Clear
+                     </button>`
+                }
               </div>
 
-              <div class="grid grid-cols-3 gap-1.5 text-center bg-white/90 border border-purple-200/80 rounded-xl p-2.5">
+              <div class="grid grid-cols-3 gap-1.5 bg-purple-50/70 border border-purple-200/80 rounded-xl p-2 text-center">
                 <div>
-                  <p class="text-[10px] font-semibold text-slate-500">Total</p>
+                  <p class="text-[10px] font-bold text-slate-500">Total</p>
                   <p class="text-xs sm:text-sm font-black text-slate-900 mt-0.5">Rs.${st.monthTotal.toLocaleString()}</p>
                 </div>
-                <div class="bg-purple-100/70 rounded-lg py-0.5">
-                  <p class="text-[10px] font-extrabold text-purple-900">25% Fee</p>
+                <div class="bg-purple-100/80 rounded-lg py-1 px-1 border border-purple-300/60">
+                  <p class="text-[10px] font-extrabold text-purple-900">25% Acad</p>
                   <p class="text-xs sm:text-sm font-black text-purple-800 mt-0.5">Rs.${st.academy25Month.toLocaleString()}</p>
                 </div>
-                <div class="bg-emerald-100/70 rounded-lg py-0.5">
-                  <p class="text-[10px] font-extrabold text-emerald-900">Sir 75%</p>
+                <div class="bg-emerald-50 rounded-lg py-1 px-1 border border-emerald-200">
+                  <p class="text-[10px] font-extrabold text-emerald-900">75% Sir</p>
                   <p class="text-xs sm:text-sm font-black text-emerald-800 mt-0.5">Rs.${st.sir75Month.toLocaleString()}</p>
                 </div>
               </div>
 
-              <div class="flex items-center justify-between text-xs bg-white/80 rounded-xl px-3 py-2 border border-purple-200/60">
-                <span class="font-bold text-teal-800">Paid: Rs.${st.sirPaid.toLocaleString()}</span>
-                <span class="font-extrabold ${st.sirBalance === 0 ? 'text-emerald-700' : 'text-rose-600'}">
+              <div class="flex items-center justify-between text-xs bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-2">
+                <span class="font-bold text-teal-800">Paid: <strong>Rs.${st.sirPaid.toLocaleString()}</strong></span>
+                <span class="font-extrabold ${st.sirBalance > 0 ? 'text-rose-600' : 'text-emerald-700'}">
                   Bal: Rs.${st.sirBalance.toLocaleString()}
                 </span>
               </div>
 
-              ${st.cleared ? `
-                <div class="bg-emerald-100 border border-emerald-300 rounded-xl px-3 py-2 text-[11px] font-extrabold text-emerald-900 flex items-center justify-between">
-                  <span>🔒 Locked & Cleared ✓</span>
-                  <span>${st.clearedDate || todayStr}</span>
-                </div>
-              ` : `
-                <div class="flex gap-2">
-                  <input type="number" id="sirPayoutInput_${safeId}" placeholder="Pay Rs."
-                    class="flex-1 min-w-0 bg-white border border-purple-200 focus:border-purple-600 rounded-xl px-3 py-2 text-xs font-extrabold outline-none" />
-                  <button type="button" onclick="recordSirCustomPayout('${escapedSub}')"
-                    class="bg-teal-600 hover:bg-teal-700 text-white px-3.5 py-2 rounded-xl text-xs font-extrabold btn-press shrink-0">
-                    Pay Sir
-                  </button>
-                </div>
-              `}
-            </div>
-          `;
-        }).join('');
-      }
-
-      const gradeGrid = document.getElementById('repGradeCardsGrid');
-      if (gradeGrid) {
-        gradeGrid.innerHTML = GRADE_LIST.map((g, idx) => {
-          const gs = gradeStats[g];
-          const gSplit = calcSplit25(gs.monthTotal);
-          const pal = getGradePalette(g);
-          return `
-            <div style="--stagger:${idx}" class="${pal.card} border-2 ${pal.border} rounded-xl p-2.5 sm:p-3 space-y-1 card-hover anim-stagger-card">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold ${pal.title}">Grade ${g}</span>
-                <span class="text-[10px] font-bold ${pal.badge} px-1.5 py-0.5 rounded-full">${gs.paidCount} paid</span>
-              </div>
-              <p class="text-sm sm:text-base font-black ${pal.accent}">Rs. ${gs.monthTotal.toLocaleString()}</p>
-              <p class="text-[10px] font-bold text-slate-600">25%: Rs.${gSplit.academy25.toLocaleString()} • 75%: Rs.${gSplit.sir75.toLocaleString()}</p>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const indivListEl = document.getElementById('individualSirReportsList');
-      if (indivListEl) {
-        indivListEl.innerHTML = activeSubs.map((s, idx) => {
-          const st = computedSubjectStats[s];
-          const phone = getSirPhoneValue(s);
-          const sirLabel = formatSirLabel(s);
-          const previewText = buildSingleSirClassAmountOnlyText(s, st);
-          const escapedSub = s.replace(/'/g, "\\'");
-          const pal = getSubjectPalette(idx);
-
-          return `
-            <div style="--stagger:${idx}" class="${pal.card} border ${pal.border} rounded-xl p-3 space-y-2 card-hover anim-stagger-card">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span class="text-xs font-extrabold ${pal.title}">${s} Class — ${sirLabel}</span>
-                  <span class="block text-[11px] font-bold text-slate-600">
-                    Total: Rs.${st.monthTotal.toLocaleString()} • 25%: Rs.${st.academy25Month.toLocaleString()} • 75%: Rs.${st.sir75Month.toLocaleString()} ${st.cleared ? '• 🔒 Cleared ✓' : ''}
-                  </span>
-                </div>
-                <button type="button" onclick="sendSeparateReportToSir('${escapedSub}')"
-                  class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold btn-press">
-                  ${phone ? `Send SMS` : 'No Phone'}
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                ${st.cleared
+                  ? `<span class="flex-1 text-[11px] font-extrabold text-emerald-800 bg-emerald-100/80 border border-emerald-300 rounded-lg px-2.5 py-1.5">
+                       ✓ Cleared & Locked
+                     </span>`
+                  : `<input type="number" id="sirPayoutInput_${safeId}" placeholder="Pay Rs."
+                       class="w-20 flex-1 bg-purple-50/40 border border-purple-200 focus:bg-white focus:border-purple-600 rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none" />
+                     <button type="button" onclick="recordSirCustomPayout('${safeSubArg}')"
+                       class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-2 rounded-lg text-xs font-extrabold btn-press">
+                       + Pay
+                     </button>`
+                }
+                <button type="button" onclick="exportSingleSirExcelWorkbook('${safeSubArg}')"
+                  class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-2 rounded-lg text-xs font-extrabold btn-press">
+                  📊 Excel
                 </button>
               </div>
-              <p class="text-[11px] font-mono text-slate-700 bg-white/90 p-2 rounded-lg border border-purple-200/70 break-words">${previewText}</p>
             </div>
           `;
         }).join('');
       }
 
-      const smsLines = [
-        `Museum Academy (${label} - ${selectedSub === "ALL" ? "All Classes" : selectedSub})`,
-        `Total: Rs.${overallMonthTotal.toLocaleString()} | Academy 25%: Rs.${overallSplit.academy25.toLocaleString()} | Sirs 75%: Rs.${overallSplit.sir75.toLocaleString()}`
-      ];
-      activeSubs.forEach(s => {
-        if (selectedSub !== "ALL" && selectedSub !== s) return;
-        const st = computedSubjectStats[s];
-        smsLines.push(`${s}: Total Rs.${st.monthTotal.toLocaleString()} | 25% Rs.${st.academy25Month.toLocaleString()} | 75% Rs.${st.sir75Month.toLocaleString()} ${st.cleared ? '[CLEARED ✓]' : ''}`);
-      });
-      document.getElementById('sirSmsPreview').value = smsLines.join('\n');
+      const presentCount = selectedSub === "ALL"
+        ? Object.values(todayAttendanceMap || {}).length
+        : (computedSubjectStats[selectedSub]?.todayPresent || 0);
+
+      document.getElementById('repTodayPresent').innerText = presentCount;
+      document.getElementById('repTodayCollection').innerText = `Rs. ${overallTodayTotal.toLocaleString()}`;
+      document.getElementById('repPaidStudentsCount').innerText = overallPaidCount;
+      document.getElementById('repMonthTotal').innerText = `Rs. ${overallMonthTotal.toLocaleString()}`;
+
+      document.getElementById('repAcademy25Total').innerText = `Rs. ${overallMonthSplit.academy25.toLocaleString()}`;
+      document.getElementById('repTodayAcademy25').innerText = `Rs. ${overallTodaySplit.academy25.toLocaleString()}`;
+      document.getElementById('repSirs75Total').innerText = `Rs. ${overallMonthSplit.sir75.toLocaleString()}`;
+      document.getElementById('repTodaySirs75').innerText = `Rs. ${overallTodaySplit.sir75.toLocaleString()}`;
+      document.getElementById('repSirsPaidTotal').innerText = `Paid: Rs. ${totalSirsPaidAcrossScope.toLocaleString()}`;
+      document.getElementById('repSirsBalanceTotal').innerText = `Bal: Rs. ${totalSirsBalanceAcrossScope.toLocaleString()}`;
 
       renderSirsDailyEarningsChart();
+      renderGradeReportCards(gradeStats, isCurrentMonth);
+      renderIndividualSirReportRows();
+      updateSirSmsPreview(selectedSub, presentCount, overallTodayTotal, overallMonthTotal, gradeStats);
     }
 
-    function sanitizeExcelSheetName(rawName, usedNames) {
-      let clean = String(rawName || "Sheet").replace(/[\[\]\*\/\\\?:]/g, "_").trim();
-      if (!clean) clean = "Sheet";
-      clean = clean.slice(0, 31);
+    // ==================== EXCEL EXPORT HELPERS ====================
+    function sanitizeExcelSheetName(rawTitle, usedNames) {
+      let clean = String(rawTitle || "Sheet").replace(/[\\/?*\[\]:]/g, "-").trim();
+      if (!clean) clean = "Sir_Sheet";
+      clean = clean.slice(0, 28);
       let candidate = clean;
       let counter = 2;
       while (usedNames.has(candidate.toLowerCase())) {
-        const suffix = `_${counter}`;
-        candidate = clean.slice(0, 31 - suffix.length) + suffix;
+        candidate = `${clean.slice(0, 25)}_${counter}`;
         counter++;
       }
       usedNames.add(candidate.toLowerCase());
       return candidate;
     }
 
-    window.exportAllSirsExcelWorkbook = () => {
-      if (!window.XLSX) return alert("Excel library still loading... Please try again.");
-      const activeSubs = getActiveSubjectsList();
+    function buildRowsForSirSheet(subjectName) {
       const label = formatMonthLabel(selectedReportMonth);
-      const wb = XLSX.utils.book_new();
-      const usedSheetNames = new Set();
-
-      const summaryRows = [
-        [`Museum Academy — Sirs Payout & 25% Report (${label})`],
-        [],
-        ["#", "Subject / Class", "Sir Name", "Sir Phone", "Total Collected (Rs.)", "Academy 25% (Rs.)", "Sir 75% Share (Rs.)", "Sir Paid (Rs.)", "Sir Balance (Rs.)", "Status"]
-      ];
-      let grandTotal = 0, grandAcad25 = 0, grandSir75 = 0, grandSirPaid = 0, grandSirBal = 0;
-
-      activeSubs.forEach((s, idx) => {
-        const st = computedSubjectStats[s] || { monthTotal: 0, academy25Month: 0, sir75Month: 0, sirPaid: 0, sirBalance: 0, cleared: false };
-        grandTotal += st.monthTotal;
-        grandAcad25 += st.academy25Month;
-        grandSir75 += st.sir75Month;
-        grandSirPaid += st.sirPaid;
-        grandSirBal += st.sirBalance;
-        summaryRows.push([idx + 1, `${s} Class`, getSirNameValue(s) || `${s} Sir`, getSirPhoneValue(s) || "-", st.monthTotal, st.academy25Month, st.sir75Month, st.sirPaid, st.sirBalance, st.cleared ? "Cleared (Locked)" : "Pending"]);
-      });
-
-      summaryRows.push([]);
-      summaryRows.push(["", "GRAND TOTAL", "", "", grandTotal, grandAcad25, grandSir75, grandSirPaid, grandSirBal, ""]);
-
-      const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-      wsSummary['!cols'] = [{ wch: 5 }, { wch: 18 }, { wch: 20 }, { wch: 16 }, { wch: 20 }, { wch: 18 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 18 }];
-      XLSX.utils.book_append_sheet(wb, wsSummary, sanitizeExcelSheetName("Sirs_Payout_Summary", usedSheetNames));
-
-      const { sortedDates, dailyBySubAndDate } = computeDailySirEarningsMatrix();
-      const dailyHeader = ["Date", ...activeSubs.map(s => `${getSirNameValue(s) || s + ' Sir'} (${s} 75%)`), "Daily Sirs Total (Rs.)"];
-      const dailyRows = [[`Museum Academy — Date-wise Sir Earnings (${label})`], [], dailyHeader];
-      const colTotals = {};
-      activeSubs.forEach(s => { colTotals[s] = 0; });
-      let grandDailyTotal = 0;
-
-      sortedDates.forEach(d => {
-        let daySum = 0;
-        const rowVals = activeSubs.map(s => {
-          const val = Number(dailyBySubAndDate[s]?.[d] || 0);
-          colTotals[s] += val;
-          daySum += val;
-          return val;
-        });
-        grandDailyTotal += daySum;
-        dailyRows.push([d, ...rowVals, daySum]);
-      });
-
-      dailyRows.push([]);
-      dailyRows.push(["Month Total", ...activeSubs.map(s => colTotals[s]), grandDailyTotal]);
-
-      const wsDaily = XLSX.utils.aoa_to_sheet(dailyRows);
-      wsDaily['!cols'] = [{ wch: 14 }, ...activeSubs.map(() => ({ wch: 22 })), { wch: 20 }];
-      XLSX.utils.book_append_sheet(wb, wsDaily, sanitizeExcelSheetName("Daily_Sir_Earnings", usedSheetNames));
-
-      XLSX.writeFile(wb, `MuseumAcademy_Sirs_Payout_${selectedReportMonth}.xlsx`);
-    };
-
-    window.onReportMonthChange = () => {
-      const picked = document.getElementById('reportMonthPicker').value;
-      if (!picked) return;
-      selectedReportMonth = picked;
-      subscribeToReportMonthPayments(selectedReportMonth);
-    };
-
-    window.resetReportMonthToCurrent = () => {
-      selectedReportMonth = currentMonthStr;
-      document.getElementById('reportMonthPicker').value = currentMonthStr;
-      subscribeToReportMonthPayments(selectedReportMonth);
-    };
-
-    function subscribeToReportMonthPayments(monthStr) {
-      if (!db) return;
-      if (reportMonthUnsub) { reportMonthUnsub(); reportMonthUnsub = null; }
-      const mRef = ref(db, `payments/${monthStr}`);
-      const cb = (snap) => {
-        selectedMonthPaymentsMap = snap.exists() ? snap.val() : {};
-        recomputeReportView();
+      const sirName = getSirNameValue(subjectName) || `${subjectName} Sir`;
+      const sirPhone = getSirPhoneValue(subjectName) || "-";
+      const st = computedSubjectStats[subjectName] || {
+        monthTotal: 0, todayTotal: 0, academy25Month: 0, sir75Month: 0,
+        sirPaid: 0, sirBalance: 0, cleared: false, clearedDate: ""
       };
-      onValue(mRef, cb);
-      reportMonthUnsub = () => off(mRef, 'value', cb);
+
+      const dailyMap = {};
+      Object.entries(selectedMonthPaymentsMap || {}).forEach(([stuId, stuPay]) => {
+        const stuInfo = allStudents[stuId] || { subjects: stuPay.subjects || [], grade: stuPay.grade };
+        const stuSubs = (stuInfo.subjects && stuInfo.subjects.length > 0) ? stuInfo.subjects : getActiveSubjectsList();
+        if (!stuSubs.includes(subjectName)) return;
+
+        if (stuPay.transactions) {
+          Object.values(stuPay.transactions).forEach(tx => {
+            const txDate = tx.date || todayStr;
+            const txAmt = Number(tx.amount || 0);
+            const tShares = getSubjectSharesForStudent(stuId, stuInfo, txAmt);
+            const subShare = Number(tShares[subjectName] || 0);
+            if (subShare > 0) dailyMap[txDate] = (dailyMap[txDate] || 0) + subShare;
+          });
+        }
+      });
+
+      const rows = [["Date", "Subject", "Sir Name", "Sir Phone", "Daily Collected (Rs.)", "Academy 25% (Rs.)", "Sir 75% Earnings (Rs.)", "Monthly Clear Status"]];
+      const sortedDates = Object.keys(dailyMap).sort();
+      const statusText = st.cleared ? `CLEARED ✓ (${st.clearedDate || todayStr})` : "PENDING";
+
+      if (sortedDates.length === 0) {
+        rows.push([label, subjectName, sirName, sirPhone, 0, 0, 0, statusText]);
+      } else {
+        sortedDates.forEach(d => {
+          const sp = calcSplit25(dailyMap[d]);
+          rows.push([d, subjectName, sirName, sirPhone, sp.total, sp.academy25, sp.sir75, statusText]);
+        });
+      }
+
+      rows.push(["MONTHLY TOTAL", subjectName, sirName, sirPhone, st.monthTotal, st.academy25Month, st.sir75Month, `Paid: Rs.${st.sirPaid} | Bal: Rs.${st.sirBalance} | ${statusText}`]);
+      return rows;
     }
 
-    async function triggerSmsWebhook(phone, message) {
-      const url = smsSettings.webhookUrl || document.getElementById('smsWebhookInput')?.value?.trim();
-      if (!url) return false;
-      try {
-        await fetch(url, {
-          method: "POST",
-          mode: "no-cors",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone, message })
-        });
-        return true;
-      } catch (e) {
-        console.warn("SMS webhook call failed:", e);
-        return false;
-      }
+    window.exportAllSirsExcelWorkbook = () => {
+      if (!window.XLSX) return alert("Excel library still loading.");
+      const wb = XLSX.utils.book_new();
+      const usedSheetNames = new Set();
+      const activeSubs = getActiveSubjectsList();
+
+      const masterRows = [["Month", "Subject", "Sir Name", "Sir Phone", "Today Collected (Rs.)", "Today Sir 75% (Rs.)", "Month Collected (Rs.)", "Academy 25% Fee (Rs.)", "Sir Net Payable 75% (Rs.)", "Paid to Sir (Rs.)", "Balance to Pay (Rs.)", "Clear Status"]];
+      let grandCollected = 0, grandAcad25 = 0, grandSir75 = 0, grandPaid = 0, grandBal = 0;
+
+      activeSubs.forEach(s => {
+        const st = computedSubjectStats[s] || { monthTotal: 0, todayTotal: 0, academy25Month: 0, sir75Month: 0, sir75Today: 0, sirPaid: 0, sirBalance: 0, cleared: false };
+        grandCollected += st.monthTotal; grandAcad25 += st.academy25Month; grandSir75 += st.sir75Month; grandPaid += st.sirPaid; grandBal += st.sirBalance;
+        masterRows.push([selectedReportMonth, s, getSirNameValue(s) || `${s} Sir`, getSirPhoneValue(s) || "-", st.todayTotal, st.sir75Today, st.monthTotal, st.academy25Month, st.sir75Month, st.sirPaid, st.sirBalance, st.cleared ? "CLEARED ✓" : "PENDING"]);
+      });
+
+      masterRows.push(["GRAND TOTAL", "ALL CLASSES", "-", "-", "", "", grandCollected, grandAcad25, grandSir75, grandPaid, grandBal, ""]);
+      const masterWs = XLSX.utils.aoa_to_sheet(masterRows);
+      masterWs['!cols'] = [{ wch: 14 }, { wch: 16 }, { wch: 20 }, { wch: 15 }, { wch: 20 }, { wch: 18 }, { wch: 20 }, { wch: 20 }, { wch: 22 }, { wch: 18 }, { wch: 18 }, { wch: 16 }];
+      XLSX.utils.book_append_sheet(wb, masterWs, sanitizeExcelSheetName("All_Sirs_Table", usedSheetNames));
+
+      const { sortedDates, dailyBySubAndDate } = computeDailySirEarningsMatrix();
+      const dailyHeader = ["Date", ...activeSubs.map(s => `${getSirNameValue(s) || s} (75% Rs.)`), "Total All Sirs (Rs.)"];
+      const dailyMatrixRows = [dailyHeader];
+      sortedDates.forEach(d => {
+        let rowSum = 0;
+        const vals = activeSubs.map(s => { const v = dailyBySubAndDate[s][d] || 0; rowSum += v; return v; });
+        dailyMatrixRows.push([d, ...vals, rowSum]);
+      });
+      const wsDaily = XLSX.utils.aoa_to_sheet(dailyMatrixRows);
+      wsDaily['!cols'] = [{ wch: 14 }, ...activeSubs.map(() => ({ wch: 22 })), { wch: 22 }];
+      XLSX.utils.book_append_sheet(wb, wsDaily, sanitizeExcelSheetName("Daily_Sir_Earnings", usedSheetNames));
+
+      activeSubs.forEach(s => {
+        const sirName = getSirNameValue(s);
+        const tabLabel = sirName ? `${s}_${sirName}` : `${s}_Sir`;
+        const ws = XLSX.utils.aoa_to_sheet(buildRowsForSirSheet(s));
+        ws['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 15 }, { wch: 20 }, { wch: 18 }, { wch: 20 }, { wch: 28 }];
+        XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(tabLabel, usedSheetNames));
+      });
+
+      XLSX.writeFile(wb, `MuseumAcademy_Sirs_CleanTable_${selectedReportMonth}.xlsx`);
+    };
+
+    window.exportSingleSirExcelWorkbook = (subjectName) => {
+      if (!window.XLSX) return alert("Excel library still loading.");
+      const wb = XLSX.utils.book_new();
+      const usedSheetNames = new Set();
+      const sirName = getSirNameValue(subjectName) || `${subjectName}_Sir`;
+      const ws = XLSX.utils.aoa_to_sheet(buildRowsForSirSheet(subjectName));
+      ws['!cols'] = [{ wch: 16 }, { wch: 16 }, { wch: 20 }, { wch: 15 }, { wch: 20 }, { wch: 18 }, { wch: 20 }, { wch: 28 }];
+      XLSX.utils.book_append_sheet(wb, ws, sanitizeExcelSheetName(`${subjectName}_${sirName}`, usedSheetNames));
+      XLSX.writeFile(wb, `MuseumAcademy_${subjectName}_${sirName.replace(/\s+/g, '_')}_${selectedReportMonth}.xlsx`);
+    };
+
+    function renderIndividualSirReportRows() {
+      const container = document.getElementById('individualSirReportsList');
+      if (!container) return;
+      const activeSubs = getActiveSubjectsList();
+
+      container.innerHTML = activeSubs.map(s => {
+        const phone = getSirPhoneValue(s);
+        const sirDisplay = formatSirLabel(s);
+        const msg = buildSingleSirClassAmountOnlyText(s, computedSubjectStats[s] || {});
+        return `
+          <div class="bg-purple-50/40 border border-purple-200 rounded-xl p-3 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-purple-950">
+                ${s} — ${sirDisplay} ${!phone ? `<span class="text-rose-600">(No phone)</span>` : ''}
+              </span>
+              <button type="button" onclick="sendSeparateReportToSir('${s.replace(/'/g, "\\'")}')"
+                class="text-xs font-extrabold bg-purple-700 hover:bg-purple-800 text-white px-3 py-1.5 rounded-lg btn-press">
+                Send SMS
+              </button>
+            </div>
+            <p class="text-[11px] font-mono text-slate-700 bg-white border border-purple-100 rounded-lg p-2 break-words">${msg}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateSirSmsPreview(selectedSub, present, todayAmt, monthAmt, gradeStats) {
+      const label = formatMonthLabel(selectedReportMonth);
+      const subLabel = selectedSub === "ALL" ? "All Classes" : `${selectedSub} Class`;
+      const splitM = calcSplit25(monthAmt);
+      const gradeParts = GRADE_LIST
+        .filter(g => (gradeStats?.[g]?.monthTotal || 0) > 0)
+        .map(g => `G${g}:Rs.${gradeStats[g].monthTotal}`)
+        .join(', ');
+      const breakdownStr = gradeParts ? ` (${gradeParts})` : "";
+
+      document.getElementById('sirSmsPreview').value =
+        `Museum Academy - ${subLabel} (${todayStr}): පැමිණීම ${present}. අද රු.${Number(todayAmt || 0).toLocaleString()}. ${label} එකතුව රු.${splitM.total.toLocaleString()} | ආයතනය 25%: රු.${splitM.academy25.toLocaleString()} | සර් 75%: රු.${splitM.sir75.toLocaleString()}${breakdownStr}.`;
     }
 
     window.sendSirReportSms = async () => {
-      const phone = smsSettings.sirPhone || document.getElementById('sirPhoneInput').value.trim();
-      const msg = document.getElementById('sirSmsPreview').value;
-      if (!phone) return alert("Enter Main Sir's phone number in Sirs tab first.");
-      await triggerSmsWebhook(phone, msg);
-      alert("SMS report sent to Main Sir.");
+      if (!smsSettings.sirPhone) return alert("Add Main Sir's phone number in Sirs tab.");
+      await triggerSmsWebhook(smsSettings.sirPhone, document.getElementById('sirSmsPreview').value);
+      alert("Main Sir report SMS sent.");
+    };
+
+    async function triggerSmsWebhook(toPhone, message) {
+      if (!toPhone || !smsSettings.webhookUrl) return;
+      try {
+        await fetch(smsSettings.webhookUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ to: toPhone, message })
+        });
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderAllHistoryViews() {
+      const activeSubs = getActiveSubjectsList();
+      const query = (document.getElementById('historySearchInput')?.value || "").trim().toLowerCase();
+      const subjectFilter = document.getElementById('historySubjectSelect')?.value || "ALL";
+      const gradeFilter = document.getElementById('historyGradeSelect')?.value || "ALL";
+      const monthFilter = document.getElementById('historyMonthSelect')?.value || "";
+
+      const gradeTotals = { "6": 0, "7": 0, "8": 0, "9": 0, "10": 0, "11": 0 };
+      const subjectTotals = {};
+      activeSubs.forEach(s => { subjectTotals[s] = 0; });
+      const paymentRows = [];
+
+      Object.entries(allPaymentsData || {}).forEach(([mKey, monthObj]) => {
+        if (monthFilter && mKey !== monthFilter) return;
+        Object.entries(monthObj || {}).forEach(([stuId, stuPay]) => {
+          const stuInfo = allStudents[stuId] || { subjects: stuPay.subjects || [], grade: stuPay.grade };
+          const stuName = stuPay.name || stuInfo.name || stuId;
+          const stuGrade = String(stuPay.grade || stuInfo.grade || "");
+          const stuSubs = (stuInfo.subjects && stuInfo.subjects.length > 0) ? stuInfo.subjects : activeSubs;
+
+          if (gradeFilter !== "ALL" && stuGrade !== gradeFilter) return;
+          if (subjectFilter !== "ALL" && !stuSubs.includes(subjectFilter)) return;
+          if (query) {
+            const matchText = `${stuId} ${stuName} ${stuSubs.join(' ')}`.toLowerCase();
+            if (!matchText.includes(query)) return;
+          }
+
+          if (stuPay.transactions) {
+            Object.values(stuPay.transactions).forEach(tx => {
+              const rawAmt = Number(tx.amount || 0);
+              const shares = getSubjectSharesForStudent(stuId, stuInfo, rawAmt);
+
+              activeSubs.forEach(s => {
+                if (subjectFilter === "ALL" || subjectFilter === s) {
+                  subjectTotals[s] = (subjectTotals[s] || 0) + Number(shares[s] || 0);
+                }
+              });
+
+              const displayAmt = subjectFilter === "ALL" ? rawAmt : Number(shares[subjectFilter] || 0);
+              if (gradeTotals[stuGrade] !== undefined) gradeTotals[stuGrade] += displayAmt;
+
+              paymentRows.push({
+                month: mKey, stuId, stuName, stuGrade, subjects: stuSubs.join(', '),
+                date: tx.date || "", time: tx.time || "", amount: displayAmt
+              });
+            });
+          }
+        });
+      });
+
+      paymentRows.sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+
+      const paySum = paymentRows.reduce((acc, r) => acc + r.amount, 0);
+      document.getElementById('histPaymentsSum').innerText = `Rs. ${paySum.toLocaleString()}`;
+      document.getElementById('histPaymentsCount').innerText = paymentRows.length;
+
+      const subGrid = document.getElementById('histSubjectBreakdownGrid');
+      if (subGrid) {
+        subGrid.innerHTML = activeSubs.map((s, sIdx) => {
+          const sp = calcSplit25(subjectTotals[s] || 0);
+          const pal = getSubjectPalette(sIdx);
+          return `
+            <div style="--stagger:${sIdx}" class="${pal.card} border ${pal.border} rounded-xl p-2.5 space-y-1 card-hover anim-stagger-card">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold ${pal.title}">${s}</span>
+                <span class="text-xs font-black text-emerald-700">Rs. ${sp.total.toLocaleString()}</span>
+              </div>
+              <div class="flex items-center justify-between text-[10px] font-bold">
+                <span class="${pal.sub}">25% Acad: Rs.${sp.academy25.toLocaleString()}</span>
+                <span class="text-slate-600">75% Sir: Rs.${sp.sir75.toLocaleString()}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const histGrid = document.getElementById('histGradeBreakdownGrid');
+      if (histGrid) {
+        histGrid.innerHTML = GRADE_LIST.map((g, gIdx) => {
+          const pal = getGradePalette(g);
+          return `
+            <div style="--stagger:${gIdx}" class="${pal.card} border ${pal.border} rounded-xl p-2.5 flex items-center justify-between card-hover anim-stagger-card">
+              <span class="text-xs font-extrabold ${pal.title}">Grade ${g}</span>
+              <span class="text-xs font-black ${pal.accent}">Rs. ${gradeTotals[g].toLocaleString()}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const payListEl = document.getElementById('pastPaymentsHistoryList');
+      payListEl.innerHTML = paymentRows.length === 0
+        ? `<p class="text-xs text-slate-400 py-2">No past payments match this filter.</p>`
+        : paymentRows.map(r => `
+            <div class="py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-mono font-bold text-purple-900">${r.stuId}</span> • <span class="font-bold text-slate-800">${r.stuName}</span>
+                <span class="text-[11px] text-slate-500 block">Gr. ${r.stuGrade || '-'} • ${r.subjects} • ${r.date}</span>
+              </div>
+              <span class="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">
+                Rs. ${r.amount.toLocaleString()}
+              </span>
+            </div>
+          `).join('');
+
+      const attRows = [];
+      Object.entries(allAttendanceData || {}).forEach(([dKey, dayObj]) => {
+        if (monthFilter && !dKey.startsWith(monthFilter)) return;
+        Object.values(dayObj || {}).forEach(entry => {
+          const stuId = entry.id || "";
+          const stuName = entry.name || stuId;
+          const stuGrade = String(entry.grade || "");
+          const entrySubs = entry.subjects || allStudents[stuId]?.subjects || [];
+
+          if (gradeFilter !== "ALL" && stuGrade !== gradeFilter) return;
+          if (subjectFilter !== "ALL" && !entrySubs.includes(subjectFilter)) return;
+          if (query) {
+            const matchText = `${stuId} ${stuName} ${entrySubs.join(' ')}`.toLowerCase();
+            if (!matchText.includes(query)) return;
+          }
+
+          attRows.push({
+            date: dKey, time: entry.time || "", stuId, stuName, stuGrade,
+            subjects: entrySubs.join(', '), paidToday: Number(entry.paidToday || 0)
+          });
+        });
+      });
+
+      attRows.sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
+      document.getElementById('histAttendanceCount').innerText = attRows.length;
+
+      const attListEl = document.getElementById('pastAttendanceHistoryList');
+      attListEl.innerHTML = attRows.length === 0
+        ? `<p class="text-xs text-slate-400 py-2">No attendance history matches this filter.</p>`
+        : attRows.map(r => `
+            <div class="py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <span class="font-mono font-bold text-purple-900">${r.stuId}</span> • <span class="font-bold text-slate-800">${r.stuName}</span>
+                <span class="text-[11px] text-slate-500 block">Gr. ${r.stuGrade || '-'} • ${r.date} ${r.time}</span>
+              </div>
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg shrink-0 ${r.paidToday > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-800'}">
+                ${r.paidToday > 0 ? 'Rs. ' + r.paidToday : 'Present'}
+              </span>
+            </div>
+          `).join('');
+    }
+
+    window.exportHistoryToPdf = () => {
+      renderAllHistoryViews();
+      window.print();
     };
 
     function renderTodayLog() {
-      const listEl = document.getElementById('todayLogList');
-      const entries = Object.values(todayAttendanceMap || {})
-        .filter(e => todayGradeFilter === 'ALL' || String(e.grade) === todayGradeFilter)
-        .reverse();
+      const logDiv = document.getElementById('todayLogList');
+      const entries = Object.values(todayAttendanceMap).filter(e => {
+        if (todayGradeFilter === 'ALL') return true;
+        return String(e.grade) === todayGradeFilter;
+      });
 
       if (entries.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-slate-400 py-2">No scans recorded for this filter today.</p>`;
+        logDiv.innerHTML = `<p class="text-xs text-slate-400 py-2">No attendance records for this filter today.</p>`;
         return;
       }
 
-      listEl.innerHTML = entries.map(e => {
+      logDiv.innerHTML = entries.slice().reverse().map(e => {
         const safeName = (e.name || "").replace(/'/g, "\\'");
         return `
-          <div class="py-2 flex items-center justify-between gap-2">
+          <div class="py-2.5 flex justify-between items-center gap-2">
             <div class="min-w-0">
-              <span class="font-mono text-xs font-bold text-purple-900">${e.id}</span>
-              <span class="font-bold text-slate-800 ml-1">${e.name}</span>
-              <span class="text-xs text-slate-400 ml-1">(Gr ${e.grade} • ${e.time || ''})</span>
+              <span class="font-mono font-bold text-purple-900">${e.id}</span> • <span class="font-bold text-slate-800">${e.name}</span>
+              <span class="text-[11px] text-slate-500 block">Gr. ${e.grade || '-'} • ${e.time} • ${(e.subjects || []).join(', ')}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs font-extrabold ${Number(e.paidToday) > 0 ? 'text-emerald-700' : 'text-slate-400'}">
-                Rs. ${Number(e.paidToday || 0).toLocaleString()}
+              <span class="text-[11px] font-extrabold px-2 py-1 rounded-lg ${e.paidToday > 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-800'}">
+                ${e.paidToday > 0 ? 'Rs.' + e.paidToday : '✓'}
               </span>
               <button type="button" onclick="removePresentToday('${e.id}', '${safeName}')"
-                class="text-[11px] font-extrabold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md btn-press">
-                Remove
+                class="text-[11px] font-extrabold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1 rounded-lg btn-press">
+                ✕
               </button>
             </div>
           </div>
@@ -4444,39 +4586,39 @@
     }
 
     function renderAbsentStudents() {
-      const listEl = document.getElementById('absentStudentsList');
-      if (!listEl) return;
+      const absentDiv = document.getElementById('absentStudentsList');
+      const studentsArr = Object.values(allStudents).filter(s => {
+        if (absentGradeFilter === 'ALL') return true;
+        return String(s.grade) === absentGradeFilter;
+      });
 
-      const presentIds = new Set(Object.keys(todayAttendanceMap || {}));
-      const absentList = Object.values(allStudents || {})
-        .filter(s => !presentIds.has(s.id))
-        .filter(s => !dismissedAbsentTodayMap?.[s.id])
-        .filter(s => absentGradeFilter === 'ALL' || String(s.grade) === absentGradeFilter)
-        .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+      const absentList = studentsArr.filter(s => !todayAttendanceMap[s.id] && !dismissedAbsentTodayMap[s.id]);
 
+      if (studentsArr.length === 0) {
+        absentDiv.innerHTML = `<p class="text-xs text-slate-400 py-2">No students in this filter.</p>`;
+        return;
+      }
       if (absentList.length === 0) {
-        listEl.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-2">✓ No absent students in this filter today.</p>`;
+        absentDiv.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-2">✓ No absent students remaining in this filter today!</p>`;
         return;
       }
 
-      listEl.innerHTML = absentList.map(s => {
-        const subsText = (s.subjects || []).join(', ');
+      absentDiv.innerHTML = absentList.map(s => {
         const safeName = (s.name || "").replace(/'/g, "\\'");
         return `
-          <div class="py-2 flex items-center justify-between gap-2">
+          <div class="py-2 flex justify-between items-center gap-2">
             <div class="min-w-0">
-              <span class="font-mono text-xs font-bold text-slate-800">${s.id}</span>
-              <span class="font-bold text-slate-800 ml-1">${s.name}</span>
-              <span class="text-xs text-slate-500 ml-1">(Gr ${s.grade}${subsText ? ' • ' + subsText : ''})</span>
+              <span class="font-mono font-bold text-slate-900">${s.id}</span> • <span class="font-bold text-slate-800">${s.name}</span>
+              <span class="text-[11px] text-slate-500 block">Gr. ${s.grade} • ${s.phone || '-'}</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" onclick="quickSelectStudent('${s.id}')"
-                class="text-xs font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 px-2.5 py-1 rounded-lg btn-press">
-                Mark Present
+                class="text-xs font-bold bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 px-2.5 py-1.5 rounded-lg btn-press">
+                Present
               </button>
               <button type="button" onclick="removeAbsentToday('${s.id}', '${safeName}')"
-                class="text-xs font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 px-2.5 py-1 rounded-lg btn-press">
-                Remove
+                class="text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2 py-1.5 rounded-lg btn-press">
+                ✕
               </button>
             </div>
           </div>
@@ -4485,337 +4627,198 @@
     }
 
     window.quickSelectStudent = (id) => {
-      document.getElementById('scannerInput').value = id;
       window.switchTab('scan');
+      document.getElementById('scannerInput').value = id;
       window.lookupStudent();
     };
 
-    function getFilteredHistoryData() {
-      const searchVal = (document.getElementById('historySearchInput')?.value || "").trim().toLowerCase();
-      const subFilter = document.getElementById('historySubjectSelect')?.value || "ALL";
-      const gradeFilter = document.getElementById('historyGradeSelect')?.value || "ALL";
-      const monthFilter = document.getElementById('historyMonthSelect')?.value || "";
-
-      const paymentRows = [];
-      Object.entries(allPaymentsData || {}).forEach(([mKey, monthObj]) => {
-        if (monthFilter && mKey !== monthFilter) return;
-        Object.entries(monthObj || {}).forEach(([stuId, stuPay]) => {
-          const stuInfo = allStudents[stuId] || { id: stuId, name: stuPay.name || stuId, grade: stuPay.grade || "-", subjects: stuPay.subjects || [] };
-          const stuGrade = String(stuPay.grade || stuInfo.grade || "");
-          const stuSubs = (stuInfo.subjects && stuInfo.subjects.length > 0) ? stuInfo.subjects : getActiveSubjectsList();
-          const stuName = stuPay.name || stuInfo.name || stuId;
-
-          if (gradeFilter !== "ALL" && stuGrade !== gradeFilter) return;
-          if (subFilter !== "ALL" && !stuSubs.includes(subFilter)) return;
-          if (searchVal) {
-            const hay = `${stuId} ${stuName} ${stuSubs.join(' ')}`.toLowerCase();
-            if (!hay.includes(searchVal)) return;
-          }
-
-          if (stuPay.transactions) {
-            Object.entries(stuPay.transactions).forEach(([txId, tx]) => {
-              const rawAmt = Number(tx.amount || 0);
-              const shares = getSubjectSharesForStudent(stuId, stuInfo, rawAmt);
-              const displayAmt = subFilter === "ALL" ? rawAmt : Number(shares[subFilter] || 0);
-
-              paymentRows.push({
-                txId,
-                month: mKey,
-                date: tx.date || `${mKey}-01`,
-                time: tx.time || "",
-                studentId: stuId,
-                studentName: stuName,
-                grade: stuGrade,
-                subjects: stuSubs,
-                rawAmount: rawAmt,
-                displayAmount: displayAmt,
-                shares
-              });
-            });
-          }
-        });
-      });
-
-      paymentRows.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.time || "").localeCompare(a.time || ""));
-
-      const attendanceRows = [];
-      Object.entries(allAttendanceData || {}).forEach(([dKey, dayObj]) => {
-        const dMonth = dKey.slice(0, 7);
-        if (monthFilter && dMonth !== monthFilter) return;
-
-        Object.entries(dayObj || {}).forEach(([stuId, att]) => {
-          const stuInfo = allStudents[stuId] || { id: stuId, name: att.name || stuId, grade: att.grade || "-", subjects: att.subjects || [] };
-          const stuGrade = String(att.grade || stuInfo.grade || "");
-          const stuSubs = (att.subjects && att.subjects.length > 0) ? att.subjects : getActiveSubjectsList();
-          const stuName = att.name || stuInfo.name || stuId;
-
-          if (gradeFilter !== "ALL" && stuGrade !== gradeFilter) return;
-          if (subFilter !== "ALL" && !stuSubs.includes(subFilter)) return;
-          if (searchVal) {
-            const hay = `${stuId} ${stuName} ${stuSubs.join(' ')}`.toLowerCase();
-            if (!hay.includes(searchVal)) return;
-          }
-
-          attendanceRows.push({
-            date: dKey,
-            time: att.time || "",
-            studentId: stuId,
-            studentName: stuName,
-            grade: stuGrade,
-            subjects: stuSubs,
-            paidToday: Number(att.paidToday || 0)
-          });
-        });
-      });
-
-      attendanceRows.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.time || "").localeCompare(a.time || ""));
-
-      return { paymentRows, attendanceRows, subFilter, gradeFilter, monthFilter };
-    }
-
-    window.renderAllHistoryViews = () => {
-      const { paymentRows, attendanceRows, subFilter } = getFilteredHistoryData();
-
-      const totalFilteredAmt = paymentRows.reduce((sum, r) => sum + Number(r.displayAmount || 0), 0);
-      document.getElementById('histPaymentsSum').innerText = `Rs. ${totalFilteredAmt.toLocaleString()}`;
-      document.getElementById('histPaymentsCount').innerText = paymentRows.length;
-      document.getElementById('histAttendanceCount').innerText = attendanceRows.length;
-
-      const activeSubs = getActiveSubjectsList();
-      const subTotals = {};
-      const subCounts = {};
-      activeSubs.forEach(s => { subTotals[s] = 0; subCounts[s] = 0; });
-
-      const gradeTotals = {};
-      const gradeCounts = {};
-      GRADE_LIST.forEach(g => { gradeTotals[g] = 0; gradeCounts[g] = 0; });
-
-      paymentRows.forEach(r => {
-        activeSubs.forEach(s => {
-          const sAmt = Number(r.shares?.[s] || 0);
-          if (sAmt > 0) { subTotals[s] += sAmt; subCounts[s] += 1; }
-        });
-        if (gradeTotals[r.grade] !== undefined) {
-          gradeTotals[r.grade] += Number(r.displayAmount || 0);
-          gradeCounts[r.grade] += 1;
-        }
-      });
-
-      const subGridEl = document.getElementById('histSubjectBreakdownGrid');
-      if (subGridEl) {
-        subGridEl.innerHTML = activeSubs.map((s, idx) => {
-          const amt = subTotals[s] || 0;
-          const cnt = subCounts[s] || 0;
-          const split = calcSplit25(amt);
-          const pal = getSubjectPalette(idx);
-          return `
-            <div style="--stagger:${idx}" class="${pal.card} border ${pal.border} rounded-xl p-2.5 card-hover anim-stagger-card">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold ${pal.title}">${s}</span>
-                <span class="text-[10px] font-bold bg-white text-purple-900 border border-purple-200 px-1.5 py-0.5 rounded-full">${cnt} tx</span>
-              </div>
-              <p class="text-sm font-black text-slate-900 mt-1">Rs. ${amt.toLocaleString()}</p>
-              <p class="text-[10px] font-bold text-purple-800 mt-0.5">25% Fee: Rs.${split.academy25.toLocaleString()} • 75%: Rs.${split.sir75.toLocaleString()}</p>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const gradeGridEl = document.getElementById('histGradeBreakdownGrid');
-      if (gradeGridEl) {
-        gradeGridEl.innerHTML = GRADE_LIST.map((g, idx) => {
-          const amt = gradeTotals[g] || 0;
-          const cnt = gradeCounts[g] || 0;
-          const pal = getGradePalette(g);
-          return `
-            <div style="--stagger:${idx}" class="${pal.card} border ${pal.border} rounded-xl p-2.5 card-hover anim-stagger-card">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-extrabold ${pal.title}">Grade ${g}</span>
-                <span class="text-[10px] font-bold ${pal.badge} px-1.5 py-0.5 rounded-full">${cnt} tx</span>
-              </div>
-              <p class="text-sm font-black ${pal.accent} mt-1">Rs. ${amt.toLocaleString()}</p>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const payListEl = document.getElementById('pastPaymentsHistoryList');
-      if (paymentRows.length === 0) {
-        payListEl.innerHTML = `<p class="text-xs text-slate-400 py-2">No payment records match the current filter.</p>`;
-      } else {
-        payListEl.innerHTML = paymentRows.map(r => {
-          const subLabel = subFilter === "ALL" ? (r.subjects || []).join(', ') : subFilter;
-          return `
-            <div class="py-2 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <span class="font-mono text-xs font-bold text-purple-900">${r.studentId}</span>
-                <span class="font-bold text-slate-800 ml-1">${r.studentName}</span>
-                <span class="text-xs text-slate-500 ml-1">(Gr ${r.grade} • ${subLabel})</span>
-                <span class="block text-[11px] text-slate-400">${r.date}${r.time ? ' • ' + r.time : ''}</span>
-              </div>
-              <span class="font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg shrink-0">
-                Rs. ${Number(r.displayAmount || 0).toLocaleString()}
-              </span>
-            </div>
-          `;
-        }).join('');
-      }
-
-      const attListEl = document.getElementById('pastAttendanceHistoryList');
-      if (attendanceRows.length === 0) {
-        attListEl.innerHTML = `<p class="text-xs text-slate-400 py-2">No attendance records match the current filter.</p>`;
-      } else {
-        attListEl.innerHTML = attendanceRows.map(r => `
-          <div class="py-2 flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <span class="font-mono text-xs font-bold text-purple-900">${r.studentId}</span>
-              <span class="font-bold text-slate-800 ml-1">${r.studentName}</span>
-              <span class="text-xs text-slate-500 ml-1">(Gr ${r.grade} • ${(r.subjects || []).join(', ')})</span>
-              <span class="block text-[11px] text-slate-400">${r.date}${r.time ? ' • ' + r.time : ''}</span>
-            </div>
-            <span class="text-xs font-extrabold ${r.paidToday > 0 ? 'text-emerald-700' : 'text-slate-500'} shrink-0">
-              ${r.paidToday > 0 ? `Paid Rs. ${r.paidToday.toLocaleString()}` : 'Present'}
-            </span>
-          </div>
-        `).join('');
-      }
-    };
-
-    window.exportHistoryToPdf = () => {
-      window.print();
-    };
-
-    // ==================== FIREBASE REALTIME LISTENERS ====================
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getDatabase(app);
-      firebaseInitialized = true;
-      document.getElementById('dbStatusText').innerHTML = `<span class="text-emerald-300 font-bold">● Live</span>`;
-
-      onValue(ref(db, 'settings/subjectFees'), (snap) => {
-        if (snap.exists()) {
-          const val = snap.val();
-          const mergedSubs = Array.isArray(val.subjects) && val.subjects.length > 0
-            ? Array.from(new Set([...DEFAULT_SUBJECTS, ...val.subjects]))
-            : [...DEFAULT_SUBJECTS];
-          const mergedFees = { ...(feeConfig.fees || {}), ...(val.fees || {}) };
-          const mergedGradeFees = { ...(feeConfig.gradeFees || {}), ...(val.gradeFees || {}) };
-          const mergedTeachers = { ...(feeConfig.teachers || {}), ...(val.teachers || {}) };
-          const mergedTeacherNames = { ...(feeConfig.teacherNames || {}), ...(val.teacherNames || {}) };
-          const mergedTeacherPasswords = { ...(feeConfig.teacherPasswords || {}), ...(val.teacherPasswords || {}) };
-
-          mergedSubs.forEach(s => {
-            if (mergedFees[s] === undefined && val[s] !== undefined) mergedFees[s] = val[s];
-            if (mergedFees[s] === undefined) mergedFees[s] = 1500;
-            if (!mergedGradeFees[s]) mergedGradeFees[s] = {};
-            GRADE_LIST.forEach(g => {
-              if (mergedGradeFees[s][g] === undefined || mergedGradeFees[s][g] === null || mergedGradeFees[s][g] === "") {
-                mergedGradeFees[s][g] = mergedFees[s];
-              }
-            });
-            if (!mergedTeacherPasswords[s]) mergedTeacherPasswords[s] = `${s.toLowerCase()}123`;
-          });
-
-          feeConfig = {
-            ...feeConfig,
-            ...val,
-            subjects: mergedSubs,
-            fees: mergedFees,
-            gradeFees: mergedGradeFees,
-            dailyFee: val.dailyFee ?? 300,
-            teachers: mergedTeachers,
-            teacherNames: mergedTeacherNames,
-            teacherPasswords: mergedTeacherPasswords
-          };
-        }
-        renderDynamicSubjectUI();
-        recomputeReportView();
-        if (loggedInSirSubject) renderSirPortalDashboard();
-      });
-
-      onValue(ref(db, 'settings/sms'), (snap) => {
-        if (snap.exists()) {
-          smsSettings = snap.val();
-          document.getElementById('sirPhoneInput').value = smsSettings.sirPhone || "";
-          document.getElementById('smsWebhookInput').value = smsSettings.webhookUrl || "";
-        }
-      });
-
-      onValue(ref(db, 'students'), (snap) => {
-        allStudents = snap.exists() ? snap.val() : {};
-        renderGradeSectionsAndLists();
-        renderAbsentStudents();
-        renderCalendarAttendanceView();
-        renderAllHistoryViews();
-        recomputeReportView();
-        if (loggedInSirSubject) renderSirPortalDashboard();
-      });
-
-      onValue(ref(db, `attendance/${todayStr}`), (snap) => {
-        todayAttendanceMap = snap.exists() ? snap.val() : {};
-        renderTodayLog();
-        renderAbsentStudents();
-        recomputeReportView();
-      });
-
-      onValue(ref(db, `attendanceDismissed/${todayStr}`), (snap) => {
-        dismissedAbsentTodayMap = snap.exists() ? snap.val() : {};
-        renderAbsentStudents();
-      });
-
-      onValue(ref(db, 'attendance'), (snap) => {
-        allAttendanceData = snap.exists() ? snap.val() : {};
-        renderCalendarAttendanceView();
-        renderAllHistoryViews();
-        if (loggedInSirSubject) renderSirPortalDashboard();
-      });
-
-      onValue(ref(db, 'payments'), (snap) => {
-        allPaymentsData = snap.exists() ? snap.val() : {};
-        renderAllHistoryViews();
-        if (loggedInSirSubject) renderSirPortalDashboard();
-      });
-
-      onValue(ref(db, 'sirSettlements'), (snap) => {
-        allSirSettlementsData = snap.exists() ? snap.val() : {};
-        recomputeReportView();
-      });
-
-      subscribeToReportMonthPayments(selectedReportMonth);
-    } catch (err) {
-      console.error(err);
-      document.getElementById('dbStatusText').innerHTML = `<span class="text-rose-300 font-bold">● Offline</span>`;
-    }
-
-    // Initialize UI on load
-    renderDynamicSubjectUI();
-    renderCalendarAttendanceView();
-    recomputeReportView();
-
-    const savedSessionRaw = sessionStorage.getItem(AUTH_SESSION_KEY);
-    if (savedSessionRaw) {
-      try {
-        const sess = JSON.parse(savedSessionRaw);
-        if (sess?.role === "admin") {
-          unlockAdminApp();
-        } else if (sess?.role === "sir" && sess?.subject) {
-          unlockSirPortal(sess.subject);
-        } else {
-          window.switchLoginRole("sir");
-        }
-      } catch (_) {
-        window.switchLoginRole("sir");
-      }
-    } else {
-      window.switchLoginRole("sir");
-    }
-
-    document.getElementById('scannerInput').addEventListener('keydown', (e) => {
+    document.getElementById('scannerInput').addEventListener('keypress', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
         window.lookupStudent();
       }
     });
+
+    function renderGradeReportCards(gradeStats, isCurrentMonth) {
+      const gridEl = document.getElementById('repGradeCardsGrid');
+      if (!gridEl) return;
+
+      gridEl.innerHTML = GRADE_LIST.map((g, gIdx) => {
+        const pal = getGradePalette(g);
+        const stat = gradeStats[g] || { monthTotal: 0, paidCount: 0, todayTotal: 0 };
+        const sp = calcSplit25(stat.monthTotal);
+        const totalStudentsInGrade = Object.values(allStudents).filter(s => String(s.grade) === g).length;
+        return `
+          <div style="--stagger:${gIdx}" class="${pal.card} border ${pal.border} rounded-xl p-3 space-y-1 card-hover anim-stagger-card">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider ${pal.title}">Grade ${g}</span>
+              <span class="text-[10px] font-bold ${pal.badge} px-2 py-0.5 rounded-full">
+                ${stat.paidCount}/${totalStudentsInGrade}
+              </span>
+            </div>
+            <p class="text-base sm:text-lg font-black text-slate-900">Rs. ${sp.total.toLocaleString()}</p>
+            <div class="text-[10px] sm:text-[11px] font-bold ${pal.accent}">
+              25%: Rs.${sp.academy25.toLocaleString()} • 75%: Rs.${sp.sir75.toLocaleString()}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function subscribeToReportMonth(monthKey) {
+      if (!db) return;
+      if (typeof reportMonthUnsub === 'function') reportMonthUnsub();
+
+      const monthRef = ref(db, `payments/${monthKey}`);
+      const handler = (snap) => {
+        selectedMonthPaymentsMap = snap.exists() ? snap.val() : {};
+        recomputeReportView();
+      };
+
+      onValue(monthRef, handler);
+      reportMonthUnsub = () => off(monthRef, 'value', handler);
+    }
+
+    window.onReportMonthChange = () => {
+      const picked = document.getElementById('reportMonthPicker').value;
+      if (!picked) return;
+      selectedReportMonth = picked;
+      subscribeToReportMonth(selectedReportMonth);
+    };
+
+    window.resetReportMonthToCurrent = () => {
+      selectedReportMonth = currentMonthStr;
+      document.getElementById('reportMonthPicker').value = selectedReportMonth;
+      subscribeToReportMonth(selectedReportMonth);
+    };
+
+    function initFirebaseSystem() {
+      if (firebaseInitialized) return;
+      firebaseInitialized = true;
+      try {
+        const app = initializeApp(firebaseConfig);
+        db = getDatabase(app);
+        document.getElementById('dbStatusText').innerHTML = `<span class="text-emerald-300">● Online</span>`;
+
+        renderDynamicSubjectUI();
+        renderCalendarAttendanceView();
+
+        onValue(ref(db, 'settings/logo'), (snap) => {
+          if (snap.exists() && snap.val()?.dataUrl) {
+            applyLogoEverywhere(snap.val().dataUrl);
+          }
+        });
+
+        onValue(ref(db, 'settings/subjectFees'), (snap) => {
+          if (snap.exists()) {
+            const val = snap.val();
+            const mergedSubjects = Array.isArray(val.subjects) && val.subjects.length > 0
+              ? val.subjects
+              : [...DEFAULT_SUBJECTS];
+            const mergedFees = { ...(val.fees || {}) };
+            DEFAULT_SUBJECTS.forEach(ds => {
+              if (mergedFees[ds] === undefined && val[ds] !== undefined) mergedFees[ds] = Number(val[ds]);
+            });
+
+            feeConfig = {
+              ...feeConfig,
+              ...val,
+              subjects: mergedSubjects,
+              fees: mergedFees,
+              gradeFees: { ...(val.gradeFees || {}) },
+              teachers: { ...(feeConfig.teachers || {}), ...(val.teachers || {}) },
+              teacherNames: { ...(feeConfig.teacherNames || {}), ...(val.teacherNames || {}) },
+              teacherPasswords: { ...(feeConfig.teacherPasswords || {}), ...(val.teacherPasswords || {}) }
+            };
+          }
+
+          const activeEl = document.activeElement;
+          const isEditingSettings = activeEl && (
+            activeEl.closest('#dynamicSubjectsSettingsGrid') ||
+            activeEl.id === 'fee_Daily'
+          );
+          if (!isEditingSettings) {
+            renderDynamicSubjectUI();
+          } else {
+            renderUnifiedRegSubjects();
+            renderGradeSectionsAndLists();
+          }
+
+          if (activeStudent) {
+            document.getElementById('cardSubjectTeachersInfo').innerText = getSubjectTeachersSummary(activeStudent.subjects || []);
+            refreshMidPageSmsTemplates();
+          }
+
+          renderAllHistoryViews();
+          recomputeReportView();
+          if (loggedInSirSubject) renderSirPortalDashboard();
+        });
+
+        onValue(ref(db, 'settings/sms'), (snap) => {
+          if (snap.exists()) {
+            smsSettings = snap.val();
+            document.getElementById('sirPhoneInput').value = smsSettings.sirPhone || "";
+            document.getElementById('smsWebhookInput').value = smsSettings.webhookUrl || "";
+            if (activeStudent) refreshMidPageSmsTemplates();
+          }
+        });
+
+        onValue(ref(db, 'students'), (snap) => {
+          allStudents = snap.exists() ? snap.val() : {};
+          renderGradeSectionsAndLists();
+          renderAbsentStudents();
+          renderCalendarAttendanceView();
+          renderAllHistoryViews();
+          recomputeReportView();
+          if (loggedInSirSubject) renderSirPortalDashboard();
+        });
+
+        onValue(ref(db, 'payments'), (snap) => {
+          allPaymentsData = snap.exists() ? snap.val() : {};
+          renderAllHistoryViews();
+          if (activeStudent) refreshMidPageSmsTemplates();
+          if (loggedInSirSubject) renderSirPortalDashboard();
+        });
+
+        onValue(ref(db, 'sirSettlements'), (snap) => {
+          allSirSettlementsData = snap.exists() ? snap.val() : {};
+          recomputeReportView();
+        });
+
+        onValue(ref(db, `attendanceDismissed/${todayStr}`), (snap) => {
+          dismissedAbsentTodayMap = snap.exists() ? snap.val() : {};
+          renderAbsentStudents();
+        });
+
+        onValue(ref(db, 'attendance'), (snap) => {
+          allAttendanceData = snap.exists() ? snap.val() : {};
+          todayAttendanceMap = allAttendanceData[todayStr] || {};
+          renderTodayLog();
+          renderAbsentStudents();
+          renderCalendarAttendanceView();
+          renderAllHistoryViews();
+          recomputeReportView();
+          if (loggedInSirSubject) renderSirPortalDashboard();
+        });
+
+        subscribeToReportMonth(selectedReportMonth);
+      } catch (err) {
+        document.getElementById('dbStatusText').innerHTML = `<span class="text-rose-300">● Offline</span>`;
+        console.error(err);
+      }
+    }
+
+    initFirebaseSystem();
+    populateLoginSubjectDropdown();
+
+    const savedSessionRaw = sessionStorage.getItem(AUTH_SESSION_KEY);
+    if (savedSessionRaw) {
+      try {
+        const parsed = JSON.parse(savedSessionRaw);
+        if (parsed.role === "admin") unlockAdminApp();
+        else if (parsed.role === "sir" && parsed.subject) unlockSirPortal(parsed.subject);
+      } catch (_) {}
+    }
   </script>
 </body>
 </html>
