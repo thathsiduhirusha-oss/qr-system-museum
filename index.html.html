@@ -1437,15 +1437,6 @@
     const DEFAULT_SUBJECTS = ["Science", "English", "Maths", "ICT"];
     const GRADE_LIST = ["6", "7", "8", "9", "10", "11"];
     const ACADEMY_COMMISSION_RATE = 0.25;
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
-
 
     let currentLogoDataUrl = localStorage.getItem(LOCAL_LOGO_KEY) || "";
     let currentLoginRole = "sir";
@@ -1733,7 +1724,7 @@
       selectEl.innerHTML = subs.map(s => {
         const sirName = getSirNameValue(s);
         const label = sirName ? `${s} — ${sirName}` : `${s} Class`;
-        return `<option value="${escapeHtml(s)}">${escapeHtml(label)}</option>`;
+        return `<option value="${s}">${label}</option>`;
       }).join('');
       if (prev && subs.includes(prev)) selectEl.value = prev;
     }
@@ -2005,11 +1996,11 @@
         }
 
         html += `
-          <button type="button" onclick="selectSirCalDay('${escapeHtml(dStr)}')"
-            class="p-1 sm:p-1.5 rounded-xl flex flex-col items-center justify-center transition btn-press ${escapeHtml(cls)}">
+          <button type="button" onclick="selectSirCalDay('${dStr}')"
+            class="p-1 sm:p-1.5 rounded-xl flex flex-col items-center justify-center transition btn-press ${cls}">
             <span class="font-extrabold text-[11px] sm:text-xs">${day}</span>
             <span class="text-[8px] sm:text-[9px] font-bold truncate max-w-full ${isSelected ? 'text-emerald-200' : (earned > 0 ? 'text-emerald-700' : 'text-slate-400')}">
-              ${escapeHtml(earned > 0 ? `${earned}` : '-')}
+              ${earned > 0 ? `${earned}` : '-'}
             </span>
           </button>
         `;
@@ -2103,14 +2094,14 @@
           const dayAmt = metrics.dayGradeEarnings[g] || 0;
           const monAmt = metrics.monthGradeEarnings[g] || 0;
           return `
-            <div style="--stagger:${idx}" class="${escapeHtml(pal.card)} border ${escapeHtml(pal.border)} rounded-xl p-2.5 sm:p-3 space-y-1 card-hover anim-stagger-card">
+            <div style="--stagger:${idx}" class="${pal.card} border ${pal.border} rounded-xl p-2.5 sm:p-3 space-y-1 card-hover anim-stagger-card">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-extrabold ${escapeHtml(pal.title)}">Grade ${escapeHtml(g)}</span>
-                <span class="text-[10px] font-bold ${escapeHtml(pal.badge)} px-1.5 py-0.5 rounded-full">
-                  Rs.${escapeHtml(dayAmt.toLocaleString())}
+                <span class="text-xs font-extrabold ${pal.title}">Grade ${g}</span>
+                <span class="text-[10px] font-bold ${pal.badge} px-1.5 py-0.5 rounded-full">
+                  Rs.${dayAmt.toLocaleString()}
                 </span>
               </div>
-              <p class="text-sm sm:text-base font-black ${escapeHtml(pal.accent)}">Rs. ${escapeHtml(monAmt.toLocaleString())}</p>
+              <p class="text-sm sm:text-base font-black ${pal.accent}">Rs. ${monAmt.toLocaleString()}</p>
               <p class="text-[10px] font-semibold text-slate-500">Month Total</p>
             </div>
           `;
@@ -2153,8 +2144,8 @@
             return `
               <div class="py-2 flex items-center justify-between gap-2">
                 <div class="min-w-0">
-                  <span class="font-mono font-bold text-purple-900">${escapeHtml(s.id)}</span> • <span class="font-bold text-slate-800">${escapeHtml(s.name)}</span>
-                  <span class="text-[11px] text-slate-500 block">Grade ${escapeHtml(s.grade)} • Time: ${escapeHtml(att?.time || '-')}</span>
+                  <span class="font-mono font-bold text-purple-900">${s.id}</span> • <span class="font-bold text-slate-800">${s.name}</span>
+                  <span class="text-[11px] text-slate-500 block">Grade ${s.grade} • Time: ${att?.time || '-'}</span>
                 </div>
                 <span class="text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full shrink-0">✓ Present</span>
               </div>
@@ -2167,8 +2158,8 @@
         : filteredAbsent.map(s => `
             <div class="py-2 flex items-center justify-between gap-2">
               <div class="min-w-0">
-                <span class="font-mono font-bold text-slate-800">${escapeHtml(s.id)}</span> • <span class="font-bold text-slate-800">${escapeHtml(s.name)}</span>
-                <span class="text-[11px] text-slate-500 block">Grade ${escapeHtml(s.grade)}</span>
+                <span class="font-mono font-bold text-slate-800">${s.id}</span> • <span class="font-bold text-slate-800">${s.name}</span>
+                <span class="text-[11px] text-slate-500 block">Grade ${s.grade}</span>
               </div>
               <span class="text-[11px] font-extrabold bg-rose-100 text-rose-700 px-2.5 py-0.5 rounded-full shrink-0">Absent</span>
             </div>
@@ -2209,8 +2200,8 @@
         const gradeFee = getSubjectFeeForGrade(s, selectedGrade);
         return `
           <label class="flex items-center gap-1.5 border border-purple-200 has-[:checked]:border-purple-600 has-[:checked]:bg-purple-100 has-[:checked]:text-purple-900 rounded-xl px-2.5 py-2.5 cursor-pointer bg-purple-50/30 transition">
-            <input type="checkbox" data-subject-name="${escapeHtml(s)}" ${escapeHtml(checkedAttr)} onchange="recalcUnifiedRegFee()" class="w-4 h-4 accent-purple-700 shrink-0" />
-            <span class="text-xs font-bold truncate">${escapeHtml(s)} (${escapeHtml(gradeFee)})</span>
+            <input type="checkbox" data-subject-name="${s}" ${checkedAttr} onchange="recalcUnifiedRegFee()" class="w-4 h-4 accent-purple-700 shrink-0" />
+            <span class="text-xs font-bold truncate">${s} (${gradeFee})</span>
           </label>
         `;
       }).join('');
@@ -2303,30 +2294,30 @@
           .sort((a, b) => String(a.id).localeCompare(String(b.id)));
 
         const tableRowsHtml = gradeStudents.length === 0
-          ? `<tr><td colspan="7" class="px-3 py-4 text-center text-xs text-slate-400">No students added in Grade ${escapeHtml(g)} yet.</td></tr>`
+          ? `<tr><td colspan="7" class="px-3 py-4 text-center text-xs text-slate-400">No students added in Grade ${g} yet.</td></tr>`
           : gradeStudents.map((s, index) => {
               const sSubs = (s.subjects || []).join(', ');
               const safeName = (s.name || "").replace(/'/g, "\\'");
               return `
                 <tr class="hover:bg-purple-50/50 transition">
                   <td class="px-2.5 py-2.5 text-xs font-bold text-slate-500">${index + 1}</td>
-                  <td class="px-2.5 py-2.5 font-mono text-xs font-extrabold text-purple-900 whitespace-nowrap">${escapeHtml(s.id)}</td>
-                  <td class="px-2.5 py-2.5 text-xs sm:text-sm font-extrabold text-slate-900 whitespace-nowrap">${escapeHtml(s.name)}</td>
-                  <td class="px-2.5 py-2.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(sSubs || '-')}</td>
+                  <td class="px-2.5 py-2.5 font-mono text-xs font-extrabold text-purple-900 whitespace-nowrap">${s.id}</td>
+                  <td class="px-2.5 py-2.5 text-xs sm:text-sm font-extrabold text-slate-900 whitespace-nowrap">${s.name}</td>
+                  <td class="px-2.5 py-2.5 text-xs font-semibold text-slate-700 whitespace-nowrap">${sSubs || '-'}</td>
                   <td class="px-2.5 py-2.5 text-xs font-bold text-slate-600 whitespace-nowrap">
-                    <div>${escapeHtml(s.phone || '-')}</div>
-                    ${s.whatsapp ? `<div class="text-[10px] text-emerald-700 font-extrabold">WA: ${escapeHtml(s.whatsapp)}</div>` : ''}
+                    <div>${s.phone || '-'}</div>
+                    ${s.whatsapp ? `<div class="text-[10px] text-emerald-700 font-extrabold">WA: ${s.whatsapp}</div>` : ''}
                   </td>
                   <td class="px-2.5 py-2.5 text-xs font-extrabold text-emerald-700 whitespace-nowrap">Rs. ${Number(s.fee || 0).toLocaleString()}</td>
                   <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
                     <div class="inline-flex items-center gap-1">
-                      <button type="button" onclick="quickSelectStudent('${escapeHtml(s.id)}')"
+                      <button type="button" onclick="quickSelectStudent('${s.id}')"
                         class="text-[11px] font-bold bg-purple-100 hover:bg-purple-200 text-purple-900 px-2.5 py-1.5 rounded-lg btn-press">Scan</button>
-                      <button type="button" onclick="startEditStudent('${escapeHtml(s.id)}')"
+                      <button type="button" onclick="startEditStudent('${s.id}')"
                         class="text-[11px] font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1.5 rounded-lg btn-press">Edit</button>
-                      <button type="button" onclick="viewStudentQrCard('${escapeHtml(s.id)}')"
+                      <button type="button" onclick="viewStudentQrCard('${s.id}')"
                         class="text-[11px] font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1.5 rounded-lg btn-press">QR</button>
-                      <button type="button" onclick="removeStudent('${escapeHtml(s.id)}', '${escapeHtml(safeName)}')"
+                      <button type="button" onclick="removeStudent('${s.id}', '${safeName}')"
                         class="text-[11px] font-bold bg-rose-100 hover:bg-rose-200 text-rose-800 px-2.5 py-1.5 rounded-lg btn-press">Del</button>
                     </div>
                   </td>
@@ -2337,13 +2328,13 @@
         const pal = getGradePalette(g);
         const gIdx = GRADE_LIST.indexOf(g);
         return `
-          <div style="--stagger:${gIdx}" class="bg-white rounded-2xl border-2 ${escapeHtml(pal.border)} shadow-sm overflow-hidden card-hover anim-stagger-card">
-            <div class="${escapeHtml(pal.header)} px-3.5 sm:px-4 py-3 border-b flex items-center justify-between gap-2">
+          <div style="--stagger:${gIdx}" class="bg-white rounded-2xl border-2 ${pal.border} shadow-sm overflow-hidden card-hover anim-stagger-card">
+            <div class="${pal.header} px-3.5 sm:px-4 py-3 border-b flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg ${escapeHtml(pal.badge)} font-black text-xs flex items-center justify-center shrink-0 shadow-xs">G${escapeHtml(g)}</span>
-                <h3 class="text-xs sm:text-base font-extrabold ${escapeHtml(pal.title)}">Grade ${escapeHtml(g)} — Students</h3>
+                <span class="w-7 h-7 rounded-lg ${pal.badge} font-black text-xs flex items-center justify-center shrink-0 shadow-xs">G${g}</span>
+                <h3 class="text-xs sm:text-base font-extrabold ${pal.title}">Grade ${g} — Students</h3>
               </div>
-              <span class="text-xs font-black border ${escapeHtml(pal.pill)} px-2.5 py-1 rounded-full shrink-0">
+              <span class="text-xs font-black border ${pal.pill} px-2.5 py-1 rounded-full shrink-0">
                 ${gradeStudents.length}
               </span>
             </div>
@@ -2362,7 +2353,7 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-purple-100/70">
-                  ${escapeHtml(tableRowsHtml)}
+                  ${tableRowsHtml}
                 </tbody>
               </table>
             </div>
@@ -2470,11 +2461,11 @@
         else if (isToday) btnClass = "bg-purple-100 text-purple-900 border border-purple-400";
 
         cellsHtml += `
-          <button type="button" onclick="selectCalendarDay('${escapeHtml(dStr)}')"
-            class="p-1 sm:p-2 rounded-xl flex flex-col items-center justify-center transition btn-press ${escapeHtml(btnClass)}">
+          <button type="button" onclick="selectCalendarDay('${dStr}')"
+            class="p-1 sm:p-2 rounded-xl flex flex-col items-center justify-center transition btn-press ${btnClass}">
             <span class="font-extrabold text-[11px] sm:text-xs">${day}</span>
             <span class="text-[9px] sm:text-[10px] font-bold ${isSelected ? 'text-purple-100' : (presentCount > 0 ? 'text-emerald-700' : 'text-slate-400')}">
-              ${escapeHtml(presentCount > 0 ? `${presentCount}✓` : '-')}
+              ${presentCount > 0 ? `${presentCount}✓` : '-'}
             </span>
           </button>
         `;
@@ -2521,20 +2512,20 @@
         const absentInGrade = gradeStudents.filter(s => !presentIds.has(s.id));
 
         const rowsHtml = gradeStudents.length === 0
-          ? `<tr><td colspan="6" class="px-3 py-3 text-center text-xs text-slate-400">No students registered in Grade ${escapeHtml(g)}.</td></tr>`
+          ? `<tr><td colspan="6" class="px-3 py-3 text-center text-xs text-slate-400">No students registered in Grade ${g}.</td></tr>`
           : gradeStudents.map((s, idx) => {
               const att = dayAttObj[s.id];
               const isPresent = Boolean(att);
               return `
                 <tr class="${isPresent ? 'bg-emerald-50/30' : 'bg-rose-50/20'}">
-                  <td class="px-2.5 py-2 text-xs font-bold text-slate-500">${escapeHtml(idx + 1)}</td>
-                  <td class="px-2.5 py-2 font-mono text-xs font-extrabold text-purple-900 whitespace-nowrap">${escapeHtml(s.id)}</td>
-                  <td class="px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.name)}</td>
-                  <td class="px-2.5 py-2 text-xs text-slate-600 whitespace-nowrap">${escapeHtml((s.subjects || []).join(', '))}</td>
-                  <td class="px-2.5 py-2 text-xs font-semibold text-slate-600 whitespace-nowrap">${escapeHtml(isPresent ? (att.time || '-') : '-')}</td>
+                  <td class="px-2.5 py-2 text-xs font-bold text-slate-500">${idx + 1}</td>
+                  <td class="px-2.5 py-2 font-mono text-xs font-extrabold text-purple-900 whitespace-nowrap">${s.id}</td>
+                  <td class="px-2.5 py-2 text-xs sm:text-sm font-bold text-slate-900 whitespace-nowrap">${s.name}</td>
+                  <td class="px-2.5 py-2 text-xs text-slate-600 whitespace-nowrap">${(s.subjects || []).join(', ')}</td>
+                  <td class="px-2.5 py-2 text-xs font-semibold text-slate-600 whitespace-nowrap">${isPresent ? (att.time || '-') : '-'}</td>
                   <td class="px-2.5 py-2 text-xs font-extrabold whitespace-nowrap">
                     ${isPresent
-                      ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">✓ PRESENT ${Number(att.paidToday || 0) > 0 ? `(Rs.${escapeHtml(att.paidToday)})` : ''}</span>`
+                      ? `<span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">✓ PRESENT ${Number(att.paidToday || 0) > 0 ? `(Rs.${att.paidToday})` : ''}</span>`
                       : `<span class="bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">ABSENT</span>`
                     }
                   </td>
@@ -2545,11 +2536,11 @@
         const pal = getGradePalette(g);
         const gIdx = GRADE_LIST.indexOf(g);
         return `
-          <div style="--stagger:${gIdx}" class="bg-white rounded-2xl border-2 ${escapeHtml(pal.border)} shadow-sm overflow-hidden card-hover anim-stagger-card">
-            <div class="${escapeHtml(pal.header)} px-3.5 sm:px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2">
+          <div style="--stagger:${gIdx}" class="bg-white rounded-2xl border-2 ${pal.border} shadow-sm overflow-hidden card-hover anim-stagger-card">
+            <div class="${pal.header} px-3.5 sm:px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="w-7 h-7 rounded-lg ${escapeHtml(pal.badge)} font-black text-xs flex items-center justify-center shrink-0 shadow-xs">G${escapeHtml(g)}</span>
-                <h3 class="text-xs sm:text-sm font-extrabold ${escapeHtml(pal.title)}">Grade ${escapeHtml(g)} — ${escapeHtml(selectedCalendarDate)}</h3>
+                <span class="w-7 h-7 rounded-lg ${pal.badge} font-black text-xs flex items-center justify-center shrink-0 shadow-xs">G${g}</span>
+                <h3 class="text-xs sm:text-sm font-extrabold ${pal.title}">Grade ${g} — ${selectedCalendarDate}</h3>
               </div>
               <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold">
                 <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">P: ${presentInGrade.length}</span>
@@ -2570,7 +2561,7 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-purple-100/70">
-                  ${escapeHtml(rowsHtml)}
+                  ${rowsHtml}
                 </tbody>
               </table>
             </div>
@@ -2632,8 +2623,8 @@
             const gFee = getSubjectFeeForGrade(s, g);
             return `
               <div>
-                <label for="fee_${escapeHtml(safeId)}_g${escapeHtml(g)}" class="block text-[11px] font-bold text-slate-600">Grade ${escapeHtml(g)} (Rs.)</label>
-                <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" id="fee_${escapeHtml(safeId)}_g${escapeHtml(g)}" data-grade-fee="${escapeHtml(g)}" value="${escapeHtml(gFee)}"
+                <label for="fee_${safeId}_g${g}" class="block text-[11px] font-bold text-slate-600">Grade ${g} (Rs.)</label>
+                <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" id="fee_${safeId}_g${g}" data-grade-fee="${g}" value="${gFee}"
                   oninput="markSettingsDirty()"
                   class="w-full bg-white border border-purple-200 focus:border-purple-600 rounded-lg px-2.5 py-2 mt-0.5 text-sm font-extrabold outline-none" />
               </div>
@@ -2642,31 +2633,31 @@
 
           const pal = getSubjectPalette(idx);
           return `
-            <div style="--stagger:${idx}" data-subject-name="${s.replace(/"/g, '&quot;')}" class="${escapeHtml(pal.card)} border-2 ${escapeHtml(pal.border)} rounded-2xl p-3.5 sm:p-4 space-y-3 card-hover anim-stagger-card">
+            <div style="--stagger:${idx}" data-subject-name="${s.replace(/"/g, '&quot;')}" class="${pal.card} border-2 ${pal.border} rounded-2xl p-3.5 sm:p-4 space-y-3 card-hover anim-stagger-card">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-sm font-extrabold uppercase tracking-wider ${escapeHtml(pal.title)}">${escapeHtml(idx + 1)}. ${escapeHtml(s)} Class</p>
+                <p class="text-sm font-extrabold uppercase tracking-wider ${pal.title}">${idx + 1}. ${s} Class</p>
                 ${canDelete ? `
                   <button type="button" onclick="deleteCustomSubject('${s.replace(/'/g, "\\'")}')"
                     class="text-[11px] font-extrabold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg btn-press">
                     Remove
                   </button>
-                ` : '}}
+                ` : ''}
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label class="text-[11px] font-bold text-slate-600">Sir / Guru Name</label>
-                  <input type="text" id="sirname_${escapeHtml(safeId)}" data-field="sir-name" oninput="markSettingsDirty()" value="${escapeHtml(sirNameVal.replace(/"/g, '&quot;')}}" placeholder="e.g. Nimal Sir"
+                  <input type="text" id="sirname_${safeId}" data-field="sir-name" oninput="markSettingsDirty()" value="${sirNameVal.replace(/"/g, '&quot;')}" placeholder="e.g. Nimal Sir"
                     class="w-full bg-white border border-purple-200 rounded-lg px-3 py-2 mt-0.5 text-xs font-semibold outline-none" />
                 </div>
                 <div>
                   <label class="text-[11px] font-bold text-slate-600">Sir Phone Number</label>
-                  <input type="tel" id="sir_${escapeHtml(safeId)}" data-field="sir-phone" oninput="markSettingsDirty()" value="${sirPhoneVal.replace(/"/g, '&quot;')}" placeholder="0771111111"
+                  <input type="tel" id="sir_${safeId}" data-field="sir-phone" oninput="markSettingsDirty()" value="${sirPhoneVal.replace(/"/g, '&quot;')}" placeholder="0771111111"
                     class="w-full bg-white border border-purple-200 rounded-lg px-3 py-2 mt-0.5 text-xs font-semibold outline-none" />
                 </div>
                 <div>
                   <label class="text-[11px] font-extrabold text-purple-900">Sir Login Password</label>
-                  <input type="text" id="sirpass_${escapeHtml(safeId)}" data-field="sir-pass" oninput="markSettingsDirty()" value="${escapeHtml(sirPassVal.replace(/"/g, '&quot;')}}" placeholder="Set login password"
+                  <input type="text" id="sirpass_${safeId}" data-field="sir-pass" oninput="markSettingsDirty()" value="${sirPassVal.replace(/"/g, '&quot;')}" placeholder="Set login password"
                     class="w-full bg-amber-50/70 border border-amber-300 rounded-lg px-3 py-2 mt-0.5 text-xs font-extrabold text-slate-900 outline-none" />
                 </div>
               </div>
@@ -2674,12 +2665,12 @@
               <div class="bg-white/90 border border-purple-200/80 rounded-xl p-2.5 sm:p-3 space-y-2">
                 <p class="text-[10px] font-extrabold uppercase tracking-wider text-purple-800">Grade-wise Fees (Grades 6 – 11):</p>
                 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
-                  ${escapeHtml(gradeInputsHtml)}
+                  ${gradeInputsHtml}
                 </div>
                 <div class="pt-1 flex justify-end">
-                  <button type="button" id="saveSubBtn_${escapeHtml(safeId)}" onclick="saveSingleSubjectFees(${idx})"
+                  <button type="button" id="saveSubBtn_${safeId}" onclick="saveSingleSubjectFees(${idx})"
                     class="w-full sm:w-auto bg-purple-700 hover:bg-purple-800 text-white px-4 py-2 rounded-xl text-xs font-extrabold shadow-xs btn-press">
-                    💾 Save ${escapeHtml(s)} Fees
+                    💾 Save ${s} Fees
                   </button>
                 </div>
               </div>
@@ -2695,7 +2686,7 @@
       if (histSubSelect) {
         const prevHistSub = histSubSelect.value || "ALL";
         histSubSelect.innerHTML = `<option value="ALL">All Subjects (${subs.length})</option>` +
-          subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)} Only</option>`).join('');
+          subs.map(s => `<option value="${s}">${s} Only</option>`).join('');
         histSubSelect.value = subs.includes(prevHistSub) || prevHistSub === "ALL" ? prevHistSub : "ALL";
       }
 
@@ -2703,7 +2694,7 @@
       if (repSubSelect) {
         const prevRepSub = repSubSelect.value || "ALL";
         repSubSelect.innerHTML = `<option value="ALL">All Classes (${subs.length})</option>` +
-          subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)} Class (${escapeHtml(formatSirLabel(s))})</option>`).join('');
+          subs.map(s => `<option value="${s}">${s} Class (${formatSirLabel(s)})</option>`).join('');
         repSubSelect.value = subs.includes(prevRepSub) || prevRepSub === "ALL" ? prevRepSub : "ALL";
       }
 
@@ -2929,7 +2920,7 @@
 
       if (!stuPayData || !stuPayData.transactions) {
         countEl.innerText = "0 payments";
-        listEl.innerHTML = `<p class="text-slate-400 py-1.5">No payments recorded for ${escapeHtml(formatMonthLabel(currentMonthStr))} yet.</p>`;
+        listEl.innerHTML = `<p class="text-slate-400 py-1.5">No payments recorded for ${formatMonthLabel(currentMonthStr)} yet.</p>`;
         return;
       }
 
@@ -2941,12 +2932,12 @@
 
       listEl.innerHTML = txEntries.map(tx => `
         <div class="py-1.5 flex items-center justify-between gap-2">
-          <span class="font-semibold text-slate-700">${escapeHtml(tx.date || '-')}${escapeHtml(tx.time ? ' • ' + tx.time : '')}</span>
+          <span class="font-semibold text-slate-700">${tx.date || '-'}${tx.time ? ' • ' + tx.time : ''}</span>
           <div class="flex items-center gap-1.5">
             <span class="font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
               Rs. ${Number(tx.amount || 0).toLocaleString()}
             </span>
-            <button type="button" onclick="deleteStudentPayment('${escapeHtml(tx.txId)}', ${Number(tx.amount || 0)})"
+            <button type="button" onclick="deleteStudentPayment('${tx.txId}', ${Number(tx.amount || 0)})"
               class="text-[11px] font-extrabold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 px-2 py-0.5 rounded-md btn-press">
               Del
             </button>
@@ -3084,11 +3075,11 @@
       document.getElementById('cardSubjectTeachersInfo').innerText = getSubjectTeachersSummary(subs);
       const waNo = stu.whatsapp || stu.phone || "-";
       const waSafe = String(waNo).replace(/'/g, "\'");
-      document.getElementById('cardWhatsAppInfo').innerHTML = `💬 Student WhatsApp: <a href="https://wa.me/${formatSriLankaWaNumber(waNo)}" target="_blank" class="underline hover:text-emerald-900">${escapeHtml(waNo)}</a>`;
+      document.getElementById('cardWhatsAppInfo').innerHTML = `💬 Student WhatsApp: <a href="https://wa.me/${formatSriLankaWaNumber(waNo)}" target="_blank" class="underline hover:text-emerald-900">${waNo}</a>`;
       syncTuteUiForStudent(id);
 
       document.getElementById('cardSubjectsBadges').innerHTML = subs.map(s =>
-        `<span class="bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold px-2.5 py-0.5 rounded-full">${escapeHtml(s)}</span>`
+        `<span class="bg-purple-100 text-purple-800 border border-purple-200 text-xs font-bold px-2.5 py-0.5 rounded-full">${s}</span>`
       ).join('');
 
       updateCardSummaryUI(targetFee, activePaidSoFar, subs);
@@ -3112,8 +3103,8 @@
         const gradeFee = getSubjectFeeForGrade(s, editGrade);
         return `
           <label class="flex items-center gap-1.5 border border-purple-200 has-[:checked]:border-purple-600 has-[:checked]:bg-purple-100 has-[:checked]:text-purple-900 rounded-xl px-2.5 py-2.5 cursor-pointer bg-purple-50/30 transition">
-            <input type="checkbox" data-subject-name="${escapeHtml(s)}" ${escapeHtml(checkedAttr)} onchange="recalcEditFee()" class="w-4 h-4 accent-purple-700 shrink-0" />
-            <span class="text-xs font-bold truncate">${escapeHtml(s)} (${escapeHtml(gradeFee)})</span>
+            <input type="checkbox" data-subject-name="${s}" ${checkedAttr} onchange="recalcEditFee()" class="w-4 h-4 accent-purple-700 shrink-0" />
+            <span class="text-xs font-bold truncate">${s} (${gradeFee})</span>
           </label>
         `;
       }).join('');
@@ -3505,7 +3496,7 @@
           console.warn("Using direct canvas QR display:", e);
         }
       } else {
-        qrDiv.innerHTML = `<p class="text-xs font-bold text-rose-600">Unable to render QR for ${escapeHtml(stu.id)}</p>`;
+        qrDiv.innerHTML = `<p class="text-xs font-bold text-rose-600">Unable to render QR for ${stu.id}</p>`;
       }
     }
 
@@ -3751,7 +3742,7 @@
         const cardEl = document.querySelector(`#dynamicSubjectsSettingsGrid [data-subject-name="${CSS.escape ? CSS.escape(s) : s.replace(/"/g, '\"')}"]`);
         nextGradeFees[s] = {};
         GRADE_LIST.forEach(g => {
-          const inputEl = (cardEl && cardEl.querySelector(`input[data-grade-fee="${escapeHtml(g)}"]`)) || document.getElementById(`fee_${escapeHtml(safeId)}_g${escapeHtml(g)}`);
+          const inputEl = (cardEl && cardEl.querySelector(`input[data-grade-fee="${g}"]`)) || document.getElementById(`fee_${safeId}_g${g}`);
           if (inputEl) {
             nextGradeFees[s][g] = parseCleanNumberInput(inputEl.value, 0);
           } else {
@@ -3759,9 +3750,9 @@
           }
         });
         nextFees[s] = nextGradeFees[s]["6"] ?? 1500;
-        const sirPhoneEl = (cardEl && cardEl.querySelector('input[data-field="sir-phone"]')) || document.getElementById(`sir_${escapeHtml(safeId)}`);
-        const sirNameEl = (cardEl && cardEl.querySelector('input[data-field="sir-name"]')) || document.getElementById(`sirname_${escapeHtml(safeId)}`);
-        const sirPassEl = (cardEl && cardEl.querySelector('input[data-field="sir-pass"]')) || document.getElementById(`sirpass_${escapeHtml(safeId)}`);
+        const sirPhoneEl = (cardEl && cardEl.querySelector('input[data-field="sir-phone"]')) || document.getElementById(`sir_${safeId}`);
+        const sirNameEl = (cardEl && cardEl.querySelector('input[data-field="sir-name"]')) || document.getElementById(`sirname_${safeId}`);
+        const sirPassEl = (cardEl && cardEl.querySelector('input[data-field="sir-pass"]')) || document.getElementById(`sirpass_${safeId}`);
         nextTeachers[s] = (sirPhoneEl?.value || "").trim();
         nextTeacherNames[s] = (sirNameEl?.value || "").trim();
         nextTeacherPasswords[s] = (sirPassEl?.value || "").trim();
@@ -3809,13 +3800,13 @@
         }
 
         renderUnifiedRegSubjects();
-        showSettingsSavedBadge(`✓ ${escapeHtml(targetSub)} Saved`);
-        alert(`${escapeHtml(targetSub)} Grade 6–11 fees saved!` + (syncedCount > 0 ? `\nUpdated ${escapeHtml(syncedCount)} existing student(s).` : ""));
+        showSettingsSavedBadge(`✓ ${targetSub} Saved`);
+        alert(`${targetSub} Grade 6–11 fees saved!` + (syncedCount > 0 ? `\nUpdated ${syncedCount} existing student(s).` : ""));
       } catch (err) {
         console.error(err);
         alert("Failed to save fees: " + (err?.message || "Check internet connection."));
       } finally {
-        if (btn) { btn.disabled = false; btn.innerText = prevText || `💾 Save ${escapeHtml(targetSub)} Fees`; }
+        if (btn) { btn.disabled = false; btn.innerText = prevText || `💾 Save ${targetSub} Fees`; }
       }
     };
 
@@ -3857,7 +3848,7 @@
 
         renderUnifiedRegSubjects();
         showSettingsSavedBadge("✓ All Fees Saved");
-        alert("Subjects, Grade 6–11 fees & Sir Login Passwords saved." + (syncedCount > 0 ? `\nUpdated ${escapeHtml(syncedCount)} existing student(s).` : ""));
+        alert("Subjects, Grade 6–11 fees & Sir Login Passwords saved." + (syncedCount > 0 ? `\nUpdated ${syncedCount} existing student(s).` : ""));
       } catch (err) {
         console.error(err);
         alert("Failed to save fees: " + (err?.message || "Check internet connection."));
@@ -3902,7 +3893,7 @@
       else if (digits.length === 9) waPhone = "94" + digits;
 
       const url = waPhone
-        ? `https://wa.me/${escapeHtml(waPhone)}?text=${encodeURIComponent(text)}`
+        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(text)}`
         : `https://wa.me/?text=${encodeURIComponent(text)}`;
       window.open(url, "_blank");
     };
@@ -3914,7 +3905,7 @@
       const subs = activeStudent.subjects || [];
 
       const prevPaidToday = Number(todayAttendanceMap[activeStudent.id]?.paidToday || 0);
-      await set(ref(db, `attendance/${escapeHtml(todayStr)}/${escapeHtml(activeStudent.id)}`), {
+      await set(ref(db, `attendance/${todayStr}/${activeStudent.id}`), {
         id: activeStudent.id,
         name: activeStudent.name,
         grade: activeStudent.grade,
@@ -3922,17 +3913,17 @@
         time: todayAttendanceMap[activeStudent.id]?.time || timeNow,
         paidToday: prevPaidToday + payNow
       });
-      await remove(ref(db, `attendanceDismissed/${escapeHtml(todayStr)}/${escapeHtml(activeStudent.id)}`));
+      await remove(ref(db, `attendanceDismissed/${todayStr}/${activeStudent.id}`));
 
       if (payNow > 0) {
         const newTotalPaid = activePaidSoFar + payNow;
-        await update(ref(db, `payments/${escapeHtml(currentMonthStr)}/${escapeHtml(activeStudent.id)}`), {
+        await update(ref(db, `payments/${currentMonthStr}/${activeStudent.id}`), {
           totalPaid: newTotalPaid,
           name: activeStudent.name,
           grade: activeStudent.grade,
           subjects: subs
         });
-        await push(ref(db, `payments/${escapeHtml(currentMonthStr)}/${escapeHtml(activeStudent.id)}/transactions`), {
+        await push(ref(db, `payments/${currentMonthStr}/${activeStudent.id}/transactions`), {
           date: todayStr,
           time: timeNow,
           amount: payNow
@@ -3948,7 +3939,7 @@
       }
 
       document.getElementById('scanSmsNotice').innerText = sentToParent
-        ? `✓ Saved & Sinhala SMS sent to Parent (${escapeHtml(activeStudent.phone)}).`
+        ? `✓ Saved & Sinhala SMS sent to Parent (${activeStudent.phone}).`
         : `✓ Saved attendance/payment (no SMS sent).`;
 
       document.getElementById('duplicateScanAlert').classList.add('hidden');
@@ -3999,20 +3990,20 @@
       const currentSettle = getSirSettlementInfo(selectedReportMonth, subjectName);
 
       if (currentSettle.cleared) {
-        alert(`🔒 Locked: ${escapeHtml(subjectName)} Sir payment is already CLEARED ✓ and cannot be edited or unchecked.`);
+        alert(`🔒 Locked: ${subjectName} Sir payment is already CLEARED ✓ and cannot be edited or unchecked.`);
         return;
       }
 
-      const ok = confirm(`Mark "${escapeHtml(subjectName)}" Sir payout as CLEARED ✓ (Rs. ${escapeHtml(st.sir75Month.toLocaleString())})?\n\nNote: Once cleared, this payment is locked and cannot be edited.`);
+      const ok = confirm(`Mark "${subjectName}" Sir payout as CLEARED ✓ (Rs. ${st.sir75Month.toLocaleString()})?\n\nNote: Once cleared, this payment is locked and cannot be edited.`);
       if (!ok) return;
 
       const payToClear = Math.max(st.sir75Month, currentSettle.paidAmount);
-      await update(ref(db, `sirSettlements/${escapeHtml(selectedReportMonth)}/${escapeHtml(subjectName)}`), {
+      await update(ref(db, `sirSettlements/${selectedReportMonth}/${subjectName}`), {
         cleared: true,
         paidAmount: payToClear,
         clearedDate: todayStr
       });
-      await push(ref(db, `sirSettlements/${escapeHtml(selectedReportMonth)}/${escapeHtml(subjectName)}/history`), {
+      await push(ref(db, `sirSettlements/${selectedReportMonth}/${subjectName}/history`), {
         date: todayStr,
         amount: Math.max(0, payToClear - currentSettle.paidAmount),
         note: "Marked Cleared ✓ (Locked)"
@@ -4023,11 +4014,11 @@
       if (!db) return alert("Database not connected.");
       const currentSettle = getSirSettlementInfo(selectedReportMonth, subjectName);
       if (currentSettle.cleared) {
-        return alert(`🔒 Locked: ${escapeHtml(subjectName)} Sir payment is already CLEARED ✓ and cannot be edited.`);
+        return alert(`🔒 Locked: ${subjectName} Sir payment is already CLEARED ✓ and cannot be edited.`);
       }
 
       const safeId = subjectName.replace(/[^a-zA-Z0-9_-]/g, '_');
-      const inputEl = document.getElementById(`sirPayoutInput_${escapeHtml(safeId)}`);
+      const inputEl = document.getElementById(`sirPayoutInput_${safeId}`);
       const addAmt = Math.max(0, Number(inputEl?.value) || 0);
       if (addAmt <= 0) return alert("Enter payout amount (Rs.) first.");
 
@@ -4035,12 +4026,12 @@
       const newPaidTotal = currentSettle.paidAmount + addAmt;
       const isNowCleared = st.sir75Month > 0 && newPaidTotal >= st.sir75Month;
 
-      await update(ref(db, `sirSettlements/${escapeHtml(selectedReportMonth)}/${escapeHtml(subjectName)}`), {
+      await update(ref(db, `sirSettlements/${selectedReportMonth}/${subjectName}`), {
         paidAmount: newPaidTotal,
         cleared: isNowCleared,
         clearedDate: isNowCleared ? todayStr : (currentSettle.clearedDate || "")
       });
-      await push(ref(db, `sirSettlements/${escapeHtml(selectedReportMonth)}/${escapeHtml(subjectName)}/history`), {
+      await push(ref(db, `sirSettlements/${selectedReportMonth}/${subjectName}/history`), {
         date: todayStr,
         amount: addAmt,
         note: isNowCleared ? "Full Payout Cleared ✓ (Locked)" : "Partial Payout"
@@ -4058,15 +4049,15 @@
       const balS = Number(statsForSub.sirBalance || 0);
       const tickStr = statsForSub.cleared ? " [CLEARED ✓]" : "";
 
-      return `Museum Academy (${escapeHtml(subjectName)} Class - ${escapeHtml(label)}): මුළු එකතුව Rs.${escapeHtml(totalM.toLocaleString())} | ආයතනයට (25%) Rs.${escapeHtml(acad25.toLocaleString())} | සර්ට ගෙවිය යුතු (75%) Rs.${escapeHtml(sir75.toLocaleString())} | ගෙවූ මුදල Rs.${escapeHtml(paidS.toLocaleString())} | ඉතිරි Rs.${escapeHtml(balS.toLocaleString())}${escapeHtml(tickStr)}`;
+      return `Museum Academy (${subjectName} Class - ${label}): මුළු එකතුව Rs.${totalM.toLocaleString()} | ආයතනයට (25%) Rs.${acad25.toLocaleString()} | සර්ට ගෙවිය යුතු (75%) Rs.${sir75.toLocaleString()} | ගෙවූ මුදල Rs.${paidS.toLocaleString()} | ඉතිරි Rs.${balS.toLocaleString()}${tickStr}`;
     }
 
     window.sendSeparateReportToSir = async (subjectName) => {
       const phone = getSirPhoneValue(subjectName);
-      if (!phone) return alert(`Please set ${escapeHtml(subjectName)} Sir's phone number in "Sirs" tab first.`);
+      if (!phone) return alert(`Please set ${subjectName} Sir's phone number in "Sirs" tab first.`);
       const text = buildSingleSirClassAmountOnlyText(subjectName, computedSubjectStats[subjectName] || {});
       await triggerSmsWebhook(phone, text);
-      alert(`${escapeHtml(subjectName)} class 25% & payout SMS sent to ${escapeHtml(formatSirLabel(subjectName))}.`);
+      alert(`${subjectName} class 25% & payout SMS sent to ${formatSirLabel(subjectName)}.`);
     };
 
     window.sendSeparateReportsToAllSirs = async () => {
@@ -4078,7 +4069,7 @@
         const text = buildSingleSirClassAmountOnlyText(s, computedSubjectStats[s] || {});
         await triggerSmsWebhook(phone, text);
       }
-      alert(`Class 25% & payout SMS sent to: ${escapeHtml(subjectsWithPhones.map(s => `${escapeHtml(s)} (${escapeHtml(formatSirLabel(s))})`).join(', '))}.`);
+      alert(`Class 25% & payout SMS sent to: ${subjectsWithPhones.map(s => `${s} (${formatSirLabel(s)})`).join(', ')}.`);
     };
 
     window.setSirChartType = (type) => {
@@ -4138,7 +4129,7 @@
       const palette = ["#7e22ce", "#059669", "#2563eb", "#d97706", "#e11d48", "#0891b2", "#4f46e5", "#65a30d"];
 
       const datasets = activeSubs.map((s, idx) => {
-        const sirLabel = getSirNameValue(s) ? `${escapeHtml(getSirNameValue(s))} (${escapeHtml(s)})` : `${escapeHtml(s)} Sir`;
+        const sirLabel = getSirNameValue(s) ? `${getSirNameValue(s)} (${s})` : `${s} Sir`;
         const color = palette[idx % palette.length];
         const dataPoints = sortedDates.length > 0 ? sortedDates.map(d => dailyBySubAndDate[s][d] || 0) : [0];
 
@@ -4164,7 +4155,7 @@
           maintainAspectRatio: false,
           plugins: {
             legend: { position: 'top', labels: { font: { family: "'Plus Jakarta Sans', sans-serif", weight: '700', size: 10 } } },
-            tooltip: { callbacks: { label: (ctx) => `${escapeHtml(ctx.dataset.label)}: Rs. ${Number(ctx.parsed.y || 0).toLocaleString()}` } }
+            tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: Rs. ${Number(ctx.parsed.y || 0).toLocaleString()}` } }
           },
           scales: {
             y: { beginAtZero: true, ticks: { callback: (val) => `Rs.${Number(val).toLocaleString()}`, font: { size: 10, weight: '600' } }, grid: { color: '#ede9fe' } },
@@ -4187,7 +4178,7 @@
       document.getElementById('repPaidMonthLabel').innerText = label;
       document.getElementById('repGradeSectionMonth').innerText = label;
       document.getElementById('repSubSectionMonth').innerText = label;
-      document.getElementById('repScopeTitle').innerText = selectedSub === "ALL" ? "All Classes" : `${escapeHtml(selectedSub)} Class`;
+      document.getElementById('repScopeTitle').innerText = selectedSub === "ALL" ? "All Classes" : `${selectedSub} Class`;
       document.getElementById('repPresentScopeLabel').innerText = selectedSub === "ALL" ? "All" : selectedSub;
       document.getElementById('repTodayScopeLabel').innerText = selectedSub === "ALL" ? "All" : selectedSub;
 
@@ -4305,24 +4296,24 @@
           const isSelected = selectedSub === s;
 
           return `
-            <div style="--stagger:${sIdx}" class="rounded-2xl p-3.5 sm:p-4 border-2 ${st.cleared ? 'bg-gradient-to-br from-emerald-50 to-teal-50/70 border-emerald-500' : (isSelected ? `${escapeHtml(pal.card)} ${escapeHtml(pal.border)} ring-2 ring-emerald-400/50` : `${escapeHtml(pal.card)} ${escapeHtml(pal.border)}`)} shadow-sm space-y-3 card-hover anim-stagger-card">
+            <div style="--stagger:${sIdx}" class="rounded-2xl p-3.5 sm:p-4 border-2 ${st.cleared ? 'bg-gradient-to-br from-emerald-50 to-teal-50/70 border-emerald-500' : (isSelected ? `${pal.card} ${pal.border} ring-2 ring-emerald-400/50` : `${pal.card} ${pal.border}`)} shadow-sm space-y-3 card-hover anim-stagger-card">
               <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-purple-950">${escapeHtml(s)} Class</span>
+                    <span class="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-purple-950">${s} Class</span>
                     ${st.cleared
                       ? `<span class="inline-flex items-center gap-1 text-[10px] font-black bg-emerald-700 text-white px-2 py-0.5 rounded-full">🔒 CLEARED ✓</span>`
                       : `<span class="text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full">PENDING</span>`
                     }
                   </div>
-                  <p class="text-xs font-bold text-purple-800 mt-0.5 truncate">${escapeHtml(sirLabel)}</p>
+                  <p class="text-xs font-bold text-purple-800 mt-0.5 truncate">${sirLabel}</p>
                 </div>
 
                 ${st.cleared
                   ? `<span class="px-2.5 py-1 rounded-xl text-[11px] font-black bg-slate-200 text-slate-700 border border-slate-300 select-none shrink-0">
                        🔒 Locked
                      </span>`
-                  : `<button type="button" onclick="toggleSirPaymentClearTick('${escapeHtml(safeSubArg)}')"
+                  : `<button type="button" onclick="toggleSirPaymentClearTick('${safeSubArg}')"
                        class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border transition btn-press shrink-0 bg-purple-50 text-purple-900 border-purple-300 hover:bg-purple-100">
                        ☐ Clear
                      </button>`
@@ -4332,22 +4323,22 @@
               <div class="grid grid-cols-3 gap-1.5 bg-purple-50/70 border border-purple-200/80 rounded-xl p-2 text-center">
                 <div>
                   <p class="text-[10px] font-bold text-slate-500">Total</p>
-                  <p class="text-xs sm:text-sm font-black text-slate-900 mt-0.5">Rs.${escapeHtml(st.monthTotal.toLocaleString())}</p>
+                  <p class="text-xs sm:text-sm font-black text-slate-900 mt-0.5">Rs.${st.monthTotal.toLocaleString()}</p>
                 </div>
                 <div class="bg-purple-100/80 rounded-lg py-1 px-1 border border-purple-300/60">
                   <p class="text-[10px] font-extrabold text-purple-900">25% Acad</p>
-                  <p class="text-xs sm:text-sm font-black text-purple-800 mt-0.5">Rs.${escapeHtml(st.academy25Month.toLocaleString())}</p>
+                  <p class="text-xs sm:text-sm font-black text-purple-800 mt-0.5">Rs.${st.academy25Month.toLocaleString()}</p>
                 </div>
                 <div class="bg-emerald-50 rounded-lg py-1 px-1 border border-emerald-200">
                   <p class="text-[10px] font-extrabold text-emerald-900">75% Sir</p>
-                  <p class="text-xs sm:text-sm font-black text-emerald-800 mt-0.5">Rs.${escapeHtml(st.sir75Month.toLocaleString())}</p>
+                  <p class="text-xs sm:text-sm font-black text-emerald-800 mt-0.5">Rs.${st.sir75Month.toLocaleString()}</p>
                 </div>
               </div>
 
               <div class="flex items-center justify-between text-xs bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-2">
-                <span class="font-bold text-teal-800">Paid: <strong>Rs.${escapeHtml(st.sirPaid.toLocaleString())}</strong></span>
+                <span class="font-bold text-teal-800">Paid: <strong>Rs.${st.sirPaid.toLocaleString()}</strong></span>
                 <span class="font-extrabold ${st.sirBalance > 0 ? 'text-rose-600' : 'text-emerald-700'}">
-                  Bal: Rs.${escapeHtml(st.sirBalance.toLocaleString())}
+                  Bal: Rs.${st.sirBalance.toLocaleString()}
                 </span>
               </div>
 
@@ -4356,14 +4347,14 @@
                   ? `<span class="flex-1 text-[11px] font-extrabold text-emerald-800 bg-emerald-100/80 border border-emerald-300 rounded-lg px-2.5 py-1.5">
                        ✓ Cleared & Locked
                      </span>`
-                  : `<input type="number" id="sirPayoutInput_${escapeHtml(safeId)}" placeholder="Pay Rs."
+                  : `<input type="number" id="sirPayoutInput_${safeId}" placeholder="Pay Rs."
                        class="w-20 flex-1 bg-purple-50/40 border border-purple-200 focus:bg-white focus:border-purple-600 rounded-lg px-2.5 py-1.5 text-xs font-bold outline-none" />
-                     <button type="button" onclick="recordSirCustomPayout('${escapeHtml(safeSubArg)}')"
+                     <button type="button" onclick="recordSirCustomPayout('${safeSubArg}')"
                        class="bg-purple-700 hover:bg-purple-800 text-white px-3 py-2 rounded-lg text-xs font-extrabold btn-press">
                        + Pay
                      </button>`
                 }
-                <button type="button" onclick="exportSingleSirExcelWorkbook('${escapeHtml(safeSubArg)}')"
+                <button type="button" onclick="exportSingleSirExcelWorkbook('${safeSubArg}')"
                   class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-2 rounded-lg text-xs font-extrabold btn-press">
                   📊 Excel
                 </button>
@@ -4890,7 +4881,7 @@
           <div class="qr-card">
             <div class="school">MUSEUM ACADEMY</div>
             <div class="sub">STUDENT QR CARD</div>
-            ${qrSrc ? `<img src="${escapeHtml(qrSrc)}" alt="QR ${escapeHtml(stu.id)}" class="qr-img" />` : `<div class="qr-err">${escapeHtml(stu.id)}</div>`}
+            ${qrSrc ? `<img src="${qrSrc}" alt="QR ${stu.id}" class="qr-img" />` : `<div class="qr-err">${stu.id}</div>`}
             <div class="stu-id">${stu.id}</div>
             <div class="stu-name">${stu.name}</div>
             <div class="stu-meta">Grade ${stu.grade} • Rs. ${Number(stu.fee || 0).toLocaleString()}</div>
@@ -5073,7 +5064,7 @@
                 Bal Rs.${d.bal.toLocaleString()}
               </span>
               ${waHref ? `
-                <a href="${escapeHtml(waHref)}" target="_blank"
+                <a href="${waHref}" target="_blank"
                   class="text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1.5 rounded-lg btn-press">
                   WA
                 </a>
