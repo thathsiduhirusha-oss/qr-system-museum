@@ -2263,9 +2263,9 @@
         playScanTone("unpaid");
         ring.className = "anim-ring-pop w-72 h-72 sm:w-80 sm:h-80 rounded-full bg-rose-600 border-8 border-rose-200 shadow-2xl flex flex-col items-center justify-center text-center text-white p-5 relative cursor-pointer";
         icon.innerText = "✕";
-        title.innerText = "NOT PAID";
+        title.innerText = subjectPaid > 0 ? "PAYMENT ADUI" : "NOT PAID";
         subInfo.innerText = `${subjectName} • Paid Rs. ${subjectPaid.toLocaleString()} / ${subjectFee.toLocaleString()}`;
-        balInfo.innerText = `Due: Rs. ${subjectBal.toLocaleString()}`;
+        balInfo.innerText = `Payment Adui: Rs. ${subjectBal.toLocaleString()}`;
       }
 
       stuInfo.innerText = `${studentId} • ${studentName}`;
@@ -4358,37 +4358,38 @@
       if (paySnap.exists()) payData = paySnap.val();
       activePaidSoFar = Number(payData.totalPaid || 0);
 
-      // Check if this student already paid day-fee for this class earlier today (e.g., paid for 3 subjects at Class 1)
-      const paidTodaySubsList = Array.isArray(existingToday?.paidSubjectsToday)
-        ? existingToday.paidSubjectsToday
-        : (Array.isArray(payData?.paidSubjectsByDate?.[todayStr]) ? payData.paidSubjectsByDate[todayStr] : []);
+      // Check how much was actually paid per subject today
+      const paidAmountsTodayMap = existingToday?.paidAmountsBySub || payData?.paidAmountsByDate?.[todayStr] || {};
+      const paidTodaySubsList = Object.keys(paidAmountsTodayMap).filter(subKey => Number(paidAmountsTodayMap[subKey] || 0) > 0);
       activeStudent._paidSubjectsToday = paidTodaySubsList;
+      activeStudent._paidAmountsTodayMap = paidAmountsTodayMap;
 
-      // Show circular status popup (PAID vs NOT PAID) with Day-Fee Multi-Subject + Combo awareness
+      // Show circular status popup (PAID vs PAYMENT ADUI / NOT PAID)
       const activeScanSub = document.getElementById('activeScanSubjectSelect')?.value || getActiveSubjectsList()[0] || "";
       const stuSubs = activeStudent.subjects || [];
       const matchInfo = doesStudentMatchActiveClass(stuSubs, activeScanSub);
       const breakdown = getStudentSubjectFeeBreakdown(activeStudent, activePaidSoFar);
       const subItem = breakdown.find(b => b.subject === matchInfo.matchedSub);
-      const isPaidForTodayDayFee = Boolean(
-        matchInfo.matched && (
-          paidTodaySubsList.includes(activeScanSub) ||
-          (matchInfo.matchedSub && paidTodaySubsList.includes(matchInfo.matchedSub))
-        )
-      );
-      const isClassPaid = Boolean((subItem && subItem.isPaid) || isPaidForTodayDayFee);
+
+      const dailyRate = Number(feeConfig.dailyFee) || 300;
+      const paidTodayForThisSub = Number(paidAmountsTodayMap[activeScanSub] || (matchInfo.matchedSub ? paidAmountsTodayMap[matchInfo.matchedSub] : 0) || 0);
+      const dayDueForThisSub = Math.max(0, dailyRate - paidTodayForThisSub);
+
+      const isMonthlyFullPaid = Boolean(subItem && subItem.isPaid);
+      const isDayFeeFullPaid = Boolean(matchInfo.matched && paidTodayForThisSub >= dailyRate);
+      const isClassPaid = isMonthlyFullPaid || isDayFeeFullPaid;
 
       showScanCirclePopup({
         isEnrolled: matchInfo.matched,
-        isComboCovered: matchInfo.isCombo || isPaidForTodayDayFee,
+        isComboCovered: matchInfo.isCombo || isDayFeeFullPaid,
         isPaid: isClassPaid,
         studentId: activeStudent.id,
         studentName: activeStudent.name,
         studentPhoto: activeStudent.photo || "",
         subjectName: activeScanSub,
-        subjectFee: subItem ? subItem.fee : getSubjectFeeForGrade(activeScanSub, activeStudent.grade),
-        subjectPaid: isPaidForTodayDayFee && (!subItem || subItem.paid === 0) ? (Number(feeConfig.dailyFee) || 300) : (subItem ? subItem.paid : 0),
-        subjectBal: isClassPaid ? 0 : (subItem ? subItem.balance : getSubjectFeeForGrade(activeScanSub, activeStudent.grade))
+        subjectFee: isMonthlyFullPaid ? (subItem?.fee || dailyRate) : dailyRate,
+        subjectPaid: isMonthlyFullPaid ? (subItem?.paid || dailyRate) : paidTodayForThisSub,
+        subjectBal: isClassPaid ? 0 : dayDueForThisSub
       });
 
       const stuPhotoEl = document.getElementById('cardStudentPhotoImg');
@@ -4428,13 +4429,14 @@
       renderCardPaymentHistory(payData.transactions);
       updateCardSummaryUI(activeStudent.fee, activePaidSoFar, stuSubs);
 
-      const unpaidSubsToday = stuSubs.filter(s => !(activeStudent._paidSubjectsToday || []).includes(s));
       const daily = Number(feeConfig.dailyFee) || 300;
+      const activeSubPaidToday = Number(paidAmountsTodayMap[activeScanSub] || (matchInfo.matchedSub ? paidAmountsTodayMap[matchInfo.matchedSub] : 0) || 0);
+      const activeSubDueToday = Math.max(0, daily - activeSubPaidToday);
       const remaining = Math.max(0, Number(activeStudent.fee) - activePaidSoFar);
-      if (unpaidSubsToday.length === 0 || remaining === 0) {
+      if (isClassPaid || remaining === 0) {
         document.getElementById('payAmountInput').value = 0;
       } else {
-        document.getElementById('payAmountInput').value = Math.min(daily, remaining);
+        document.getElementById('payAmountInput').value = Math.min(activeSubDueToday || daily, remaining);
       }
 
       window.resetMidPageSmsTemplates();
@@ -4613,29 +4615,48 @@
       if (perSubListEl && activeStudent) {
         const matchInfo = doesStudentMatchActiveClass(stuSubs, activeScanSub);
         const breakdown = getStudentSubjectFeeBreakdown(activeStudent, paidNum);
-        const alreadyPaidToday = activeStudent._paidSubjectsToday || [];
+        const paidAmountsMap = activeStudent._paidAmountsTodayMap || {};
         const dailyRate = Number(feeConfig.dailyFee) || 300;
 
         perSubListEl.innerHTML = breakdown.length === 0
           ? `<p class="text-slate-400">No classes assigned.</p>`
           : breakdown.map(item => {
               const isFocused = item.subject === matchInfo.matchedSub;
-              const isPaidToday = alreadyPaidToday.includes(item.subject);
-              const isSettled = item.isPaid || isPaidToday;
+              const paidTodayAmt = Number(paidAmountsMap[item.subject] || 0);
+              const dueTodayAmt = Math.max(0, dailyRate - paidTodayAmt);
+              const isPaidTodayFull = paidTodayAmt >= dailyRate;
+              const isSettled = item.isPaid || isPaidTodayFull;
               const defaultChecked = !isSettled && isFocused ? 'checked' : '';
+
+              let statusText = 'PAYMENT ADUI';
+              let statusClass = 'bg-rose-100 text-rose-800';
+              if (item.isPaid) {
+                statusText = 'MONTH PAID ✓';
+                statusClass = 'bg-emerald-100 text-emerald-800';
+              } else if (isPaidTodayFull) {
+                statusText = 'PAID TODAY ✓';
+                statusClass = 'bg-emerald-100 text-emerald-800';
+              } else if (paidTodayAmt > 0) {
+                statusText = `ADUI: Rs.${dueTodayAmt}`;
+                statusClass = 'bg-amber-100 text-amber-900';
+              } else {
+                statusText = `ADUI: Rs.${dailyRate}`;
+                statusClass = 'bg-rose-100 text-rose-800';
+              }
+
               return `
                 <label class="rounded-lg px-2.5 py-2 border cursor-pointer ${isFocused ? 'bg-white border-purple-500 ring-2 ring-purple-200' : 'bg-white/90 border-indigo-100'} flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <input type="checkbox" class="day-fee-sub-cb w-4 h-4 accent-emerald-600 shrink-0"
-                      value="${item.subject}" data-daily="${dailyRate}" ${isPaidToday ? 'checked disabled' : defaultChecked}
+                      value="${item.subject}" data-daily="${dueTodayAmt}" ${isSettled ? 'disabled' : defaultChecked}
                       onchange="recalcSelectedDayFeeSubjects()" />
                     <div class="min-w-0">
                       <span class="font-extrabold text-slate-900 truncate block">${item.subject} ${isFocused ? '◀' : ''}</span>
-                      <span class="text-[10px] text-slate-500">Month: Rs.${item.paid.toLocaleString()}/${item.fee.toLocaleString()}</span>
+                      <span class="text-[10px] text-slate-500">Today: Rs.${paidTodayAmt}/${dailyRate} • Month: Rs.${item.paid.toLocaleString()}/${item.fee.toLocaleString()}</span>
                     </div>
                   </div>
-                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${isSettled ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                    ${isPaidToday ? 'PAID TODAY ✓' : (item.isPaid ? 'PAID ✓' : 'DUE')}
+                  <span class="text-[10px] font-black px-2 py-0.5 rounded-full shrink-0 ${statusClass}">
+                    ${statusText}
                   </span>
                 </label>
               `;
@@ -4702,12 +4723,14 @@
     window.recalcSelectedDayFeeSubjects = () => {
       if (!activeStudent) return;
       const dailyRate = Number(feeConfig.dailyFee) || 300;
-      let newlyCheckedCount = 0;
+      let totalSelectedDue = 0;
       document.querySelectorAll('.day-fee-sub-cb').forEach(cb => {
-        if (cb.checked && !cb.disabled) newlyCheckedCount++;
+        if (cb.checked && !cb.disabled) {
+          totalSelectedDue += Number(cb.dataset.daily || dailyRate);
+        }
       });
       const remaining = Math.max(0, Number(activeStudent.fee) - activePaidSoFar);
-      const computedAmt = newlyCheckedCount > 0 ? Math.min(newlyCheckedCount * dailyRate, remaining || newlyCheckedCount * dailyRate) : 0;
+      const computedAmt = totalSelectedDue > 0 ? Math.min(totalSelectedDue, remaining || totalSelectedDue) : 0;
       document.getElementById('payAmountInput').value = computedAmt;
       window.refreshMidPageSmsTemplates();
     };
@@ -4734,30 +4757,50 @@
       const newTotalPaid = activePaidSoFar + payToday;
       const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const stuSubs = activeStudent.subjects || [];
-
-      // Collect all subjects marked paid today (previously paid today + newly checked subjects)
-      const paidSubsSet = new Set(activeStudent._paidSubjectsToday || []);
-      document.querySelectorAll('.day-fee-sub-cb').forEach(cb => {
-        if (cb.checked) paidSubsSet.add(cb.value);
-      });
-      // If user typed a multi-class amount (e.g. 900 for 3 classes) without manually ticking all boxes, auto-cover up to floor(payToday / dailyFee) subjects
       const dailyRate = Number(feeConfig.dailyFee) || 300;
-      if (payToday > 0 && dailyRate > 0) {
-        const coveredCount = Math.floor(payToday / dailyRate);
-        if (coveredCount >= stuSubs.length) {
-          stuSubs.forEach(s => paidSubsSet.add(s));
-        } else if (coveredCount > paidSubsSet.size) {
-          for (const s of stuSubs) {
-            if (paidSubsSet.size >= coveredCount) break;
-            paidSubsSet.add(s);
-          }
+
+      // Start from existing today's payments per subject
+      const updatedPaidAmountsMap = { ...(activeStudent._paidAmountsTodayMap || {}) };
+
+      // Get ONLY newly checked (and enabled) checkboxes
+      const newlyCheckedSubs = [];
+      document.querySelectorAll('.day-fee-sub-cb').forEach(cb => {
+        if (cb.checked && !cb.disabled) {
+          newlyCheckedSubs.push(cb.value);
+        }
+      });
+
+      // Distribute payToday ONLY across selected/unpaid subjects based on actual cash paid
+      let remainingCash = payToday;
+      const targetOrder = newlyCheckedSubs.length > 0
+        ? newlyCheckedSubs
+        : stuSubs.filter(s => Number(updatedPaidAmountsMap[s] || 0) < dailyRate);
+
+      for (const sub of targetOrder) {
+        if (remainingCash <= 0) break;
+        const already = Number(updatedPaidAmountsMap[sub] || 0);
+        const needed = Math.max(0, dailyRate - already);
+        const allocate = needed > 0 ? Math.min(remainingCash, needed) : remainingCash;
+        updatedPaidAmountsMap[sub] = already + allocate;
+        remainingCash -= allocate;
+      }
+
+      // If extra cash still remains (e.g. full monthly fee paid), distribute to remaining subjects
+      if (remainingCash > 0) {
+        for (const sub of stuSubs) {
+          if (remainingCash <= 0) break;
+          updatedPaidAmountsMap[sub] = Number(updatedPaidAmountsMap[sub] || 0) + remainingCash;
+          remainingCash = 0;
         }
       }
-      const updatedPaidSubjectsToday = Array.from(paidSubsSet);
+
+      const updatedPaidSubjectsToday = Object.keys(updatedPaidAmountsMap).filter(
+        s => Number(updatedPaidAmountsMap[s] || 0) >= dailyRate
+      );
 
       const btn = document.getElementById('saveRecordBtn');
       btn.disabled = true;
-      btn.innerText = payToday > 0 ? "Saving..." : "Saving...";
+      btn.innerText = "Saving...";
 
       const existingAtt = todayAttendanceMap[activeStudent.id];
       const accumulatedPaidToday = Number(existingAtt?.paidToday || 0) + payToday;
@@ -4768,6 +4811,7 @@
         grade: activeStudent.grade,
         subjects: stuSubs,
         paidSubjectsToday: updatedPaidSubjectsToday,
+        paidAmountsBySub: updatedPaidAmountsMap,
         time: existingAtt?.time || timeNow,
         paidToday: accumulatedPaidToday
       });
@@ -4781,11 +4825,12 @@
         targetFee: Number(activeStudent.fee),
         totalPaid: newTotalPaid,
         lastUpdated: todayStr,
-        [`paidSubjectsByDate/${todayStr}`]: updatedPaidSubjectsToday
+        [`paidSubjectsByDate/${todayStr}`]: updatedPaidSubjectsToday,
+        [`paidAmountsByDate/${todayStr}`]: updatedPaidAmountsMap
       });
 
       if (payToday > 0) {
-        const txSubjects = updatedPaidSubjectsToday.length > 0 ? updatedPaidSubjectsToday : stuSubs;
+        const txSubjects = newlyCheckedSubs.length > 0 ? newlyCheckedSubs : stuSubs;
         await push(ref(db, `payments/${currentMonthStr}/${activeStudent.id}/transactions`), {
           date: todayStr,
           time: timeNow,
