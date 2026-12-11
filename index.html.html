@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- App Icon & Title -->
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3135/3135715.png">
   <meta charset="UTF-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
@@ -6171,5 +6174,63 @@
       if (e.key === 'Enter') window.lookupStudent();
     });
   </script>
+  <!-- Desktop App Install Button -->
+<button id="installAppBtn" style="display:none; position:fixed; bottom:20px; right:20px; padding:12px 22px; background:#2563eb; color:#fff; border:none; border-radius:10px; font-size:15px; font-weight:bold; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,0.3); z-index:9999;">
+  💻 Install Desktop App
+</button>
+
+<script>
+  // 1. තනි HTML file එක ඇතුළෙම Manifest එක Auto-generate කිරීම
+  const manifestData = {
+    "name": "Museum Academy - QR Attendance System",
+    "short_name": "QR Attendance",
+    "start_url": window.location.href,
+    "display": "standalone",
+    "background_color": "#ffffff",
+    "theme_color": "#0f172a",
+    "icons": [
+      {
+        "src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+        "sizes": "512x512",
+        "type": "image/png"
+      }
+    ]
+  };
+  const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+  const manifestURL = URL.createObjectURL(manifestBlob);
+  const linkTag = document.createElement('link');
+  linkTag.rel = 'manifest';
+  linkTag.href = manifestURL;
+  document.head.appendChild(linkTag);
+
+  // 2. වෙනම sw.js file එකක් නැතුව Service Worker එක Register කිරීම
+  if ('serviceWorker' in navigator) {
+    const swCode = `self.addEventListener('fetch', function(e) {});`;
+    const swBlob = new Blob([swCode], {type: 'application/javascript'});
+    const swURL = URL.createObjectURL(swBlob);
+    navigator.serviceWorker.register(swURL).catch(() => {});
+  }
+
+  // 3. Install Button එක පෙන්වීම සහ Desktop එකට Install කිරීම
+  let deferredPrompt;
+  const installBtn = document.getElementById('installAppBtn');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = 'block';
+  });
+
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installBtn.style.display = 'none';
+      }
+      deferredPrompt = null;
+    }
+  });
+</script>
 </body>
 </html>
