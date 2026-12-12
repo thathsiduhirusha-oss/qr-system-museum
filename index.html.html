@@ -681,25 +681,35 @@
 
             <!-- MULTI-SUBJECT DAY-FEE SELECTOR (Pay for 1, 2, or all 3 classes at once -> marks PAID for later classes today!) -->
             <div class="bg-indigo-50/90 border-2 border-indigo-300 rounded-xl p-2.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-950">
-                  ✅ Select Classes Paying Now (Marks PAID for Next Class Today)
+                  ✅ ගෙවන විෂයන් Tick කරන්න (එකපාර 3ටම ගෙව්වොත් ඊළඟ පන්තියේදී PAID ලෙස පෙන්වයි)
                 </span>
-                <span id="activeClassFocusPill" class="text-[10px] font-extrabold bg-purple-700 text-white px-2 py-0.5 rounded-full">Checking: -</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" onclick="selectAllUnpaidDaySubjects()"
+                    class="text-[10px] font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-full shadow-xs btn-press">
+                    ☑ Select All Unpaid
+                  </button>
+                  <span id="activeClassFocusPill" class="text-[10px] font-extrabold bg-purple-700 text-white px-2 py-0.5 rounded-full">Checking: -</span>
+                </div>
               </div>
               <div id="cardPerSubjectFeeList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs"></div>
             </div>
 
             <!-- INSTANT PAYMENT INPUT & SAVE BUTTON RIGHT HERE -->
             <div class="bg-purple-50/80 border-2 border-purple-400 rounded-xl p-2.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-1.5">
                 <label for="payAmountInput" class="text-xs font-extrabold uppercase tracking-wider text-purple-900">
                   💳 Payment Today (Rs.)
                 </label>
-                <div class="flex items-center gap-1">
-                  <button type="button" onclick="setDailyFee()"
+                <div class="flex items-center gap-1 flex-wrap">
+                  <button type="button" onclick="setSelectedSubjectsDayFee()"
                     class="text-[11px] font-bold bg-white hover:bg-purple-100 text-purple-800 border border-purple-300 px-2 py-1 rounded-lg btn-press">
-                    1 Day (<span id="dailyFeeBtnVal">300</span>)
+                    Selected Day (<span id="dailyFeeBtnVal">300</span>)
+                  </button>
+                  <button type="button" onclick="setSelectedSubjectsMonthFee()"
+                    class="text-[11px] font-bold bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 px-2 py-1 rounded-lg btn-press">
+                    Selected Month
                   </button>
                   <button type="button" onclick="setFullBalance()"
                     class="text-[11px] font-bold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 border border-emerald-300 px-2 py-1 rounded-lg btn-press">
@@ -2308,8 +2318,23 @@
     function getStudentSubjectFeeBreakdown(stu, totalPaid) {
       const subs = Array.isArray(stu?.subjects) ? stu.subjects : [];
       const gradeStr = String(stu?.grade || "6");
-      let remaining = Math.max(0, Number(totalPaid || 0));
+      const paidBySubMap = stu?._monthPaidBySubMap || null;
 
+      if (paidBySubMap && typeof paidBySubMap === 'object') {
+        const mappedTotal = subs.reduce((s, sub) => s + Number(paidBySubMap[sub] || 0), 0);
+        // Only trust paidBySubMap if it matches totalPaid closely (within Rs. 1)
+        if (Math.abs(mappedTotal - Number(totalPaid || 0)) <= 1) {
+          return subs.map(sub => {
+            const reqFee = Math.max(0, getSubjectFeeForGrade(sub, gradeStr));
+            const paidForSub = Math.max(0, Number(paidBySubMap[sub] || 0));
+            const balForSub = Math.max(0, reqFee - paidForSub);
+            const isPaid = reqFee > 0 ? balForSub === 0 : true;
+            return { subject: sub, fee: reqFee, paid: paidForSub, balance: balForSub, isPaid };
+          });
+        }
+      }
+
+      let remaining = Math.max(0, Number(totalPaid || 0));
       return subs.map(sub => {
         const reqFee = Math.max(0, getSubjectFeeForGrade(sub, gradeStr));
         const paidForSub = Math.min(reqFee, remaining);
@@ -4338,31 +4363,37 @@
 
       await remove(ref(db, `attendanceDismissed/${todayStr}/${activeStudent.id}`));
 
+      const paySnap = await get(ref(db, `payments/${currentMonthStr}/${activeStudent.id}`));
+      let payData = { totalPaid: 0, transactions: null, paidSubjectsByDate: {}, paidAmountsByDate: {}, monthPaidBySub: {} };
+      if (paySnap.exists()) payData = paySnap.val();
+      activePaidSoFar = Number(payData.totalPaid || 0);
+
+      // Merge today's per-subject payments from both attendance and payments nodes so re-scanning NEVER loses earlier payments!
+      const paidAmountsTodayMap = {
+        ...(payData?.paidAmountsByDate?.[todayStr] || {}),
+        ...(existingToday?.paidAmountsBySub || {})
+      };
+      const paidTodaySubsList = Object.keys(paidAmountsTodayMap).filter(subKey => Number(paidAmountsTodayMap[subKey] || 0) > 0);
+      activeStudent._paidSubjectsToday = paidTodaySubsList;
+      activeStudent._paidAmountsTodayMap = paidAmountsTodayMap;
+      activeStudent._monthPaidBySubMap = payData?.monthPaidBySub || null;
+
       const attendanceRecord = {
         id: activeStudent.id,
         name: activeStudent.name,
         grade: activeStudent.grade,
         subjects: activeStudent.subjects || [],
+        paidSubjectsToday: paidTodaySubsList,
+        paidAmountsBySub: paidAmountsTodayMap,
         time: existingToday?.time || timeNow,
         paidToday: Number(existingToday?.paidToday || 0)
       };
-      await set(ref(db, `attendance/${todayStr}/${activeStudent.id}`), attendanceRecord);
+      await update(ref(db, `attendance/${todayStr}/${activeStudent.id}`), attendanceRecord);
 
       const checkBanner = document.getElementById('qrScannedCheckBanner');
       document.getElementById('qrScannedCheckTitle').innerText = `QR Scanned — ${activeStudent.name} (${activeStudent.id}) Marked Present ✓`;
       document.getElementById('qrScannedCheckSub').innerText = `Attendance saved automatically at ${attendanceRecord.time}.`;
       checkBanner.classList.remove('hidden');
-
-      const paySnap = await get(ref(db, `payments/${currentMonthStr}/${activeStudent.id}`));
-      let payData = { totalPaid: 0, transactions: null, paidSubjectsByDate: {} };
-      if (paySnap.exists()) payData = paySnap.val();
-      activePaidSoFar = Number(payData.totalPaid || 0);
-
-      // Check how much was actually paid per subject today
-      const paidAmountsTodayMap = existingToday?.paidAmountsBySub || payData?.paidAmountsByDate?.[todayStr] || {};
-      const paidTodaySubsList = Object.keys(paidAmountsTodayMap).filter(subKey => Number(paidAmountsTodayMap[subKey] || 0) > 0);
-      activeStudent._paidSubjectsToday = paidTodaySubsList;
-      activeStudent._paidAmountsTodayMap = paidAmountsTodayMap;
 
       // Show circular status popup (PAID vs PAYMENT ADUI / NOT PAID)
       const activeScanSub = document.getElementById('activeScanSubjectSelect')?.value || getActiveSubjectsList()[0] || "";
@@ -4645,10 +4676,10 @@
               }
 
               return `
-                <label class="rounded-lg px-2.5 py-2 border cursor-pointer ${isFocused ? 'bg-white border-purple-500 ring-2 ring-purple-200' : 'bg-white/90 border-indigo-100'} flex items-center justify-between gap-2">
+                <label class="rounded-lg px-2.5 py-2 border cursor-pointer transition ${isSettled ? 'bg-emerald-50/80 border-emerald-300' : (isFocused ? 'bg-white border-purple-500 ring-2 ring-purple-200' : 'bg-white/90 border-indigo-200 hover:border-purple-400')} flex items-center justify-between gap-2">
                   <div class="flex items-center gap-2 min-w-0">
                     <input type="checkbox" class="day-fee-sub-cb w-4 h-4 accent-emerald-600 shrink-0"
-                      value="${item.subject}" data-daily="${dueTodayAmt}" ${isSettled ? 'disabled' : defaultChecked}
+                      value="${item.subject}" data-daily="${dueTodayAmt}" data-month-bal="${item.balance}" ${isSettled ? 'disabled' : defaultChecked}
                       onchange="recalcSelectedDayFeeSubjects()" />
                     <div class="min-w-0">
                       <span class="font-extrabold text-slate-900 truncate block">${item.subject} ${isFocused ? '◀' : ''}</span>
@@ -4720,13 +4751,46 @@
       window.refreshMidPageSmsTemplates();
     };
 
+    window.selectAllUnpaidDaySubjects = () => {
+      if (!activeStudent) return;
+      document.querySelectorAll('.day-fee-sub-cb').forEach(cb => {
+        if (!cb.disabled) cb.checked = true;
+      });
+      window.recalcSelectedDayFeeSubjects();
+    };
+
+    window.setSelectedSubjectsDayFee = () => {
+      if (!activeStudent) return;
+      const checkboxes = Array.from(document.querySelectorAll('.day-fee-sub-cb')).filter(cb => !cb.disabled);
+      const checked = checkboxes.filter(cb => cb.checked);
+      if (checked.length === 0 && checkboxes.length > 0) {
+        checkboxes[0].checked = true;
+      }
+      window.recalcSelectedDayFeeSubjects();
+    };
+
+    window.setSelectedSubjectsMonthFee = () => {
+      if (!activeStudent) return;
+      const checkboxes = Array.from(document.querySelectorAll('.day-fee-sub-cb')).filter(cb => !cb.disabled);
+      let checked = checkboxes.filter(cb => cb.checked);
+      if (checked.length === 0 && checkboxes.length > 0) {
+        checkboxes[0].checked = true;
+        checked = [checkboxes[0]];
+      }
+      const totalMonthBal = checked.reduce((sum, cb) => sum + Number(cb.dataset.monthBal || 0), 0);
+      const remaining = Math.max(0, Number(activeStudent.fee) - activePaidSoFar);
+      document.getElementById('payAmountInput').value = totalMonthBal > 0 ? Math.min(totalMonthBal, remaining || totalMonthBal) : 0;
+      window.refreshMidPageSmsTemplates();
+    };
+
     window.recalcSelectedDayFeeSubjects = () => {
       if (!activeStudent) return;
       const dailyRate = Number(feeConfig.dailyFee) || 300;
       let totalSelectedDue = 0;
       document.querySelectorAll('.day-fee-sub-cb').forEach(cb => {
         if (cb.checked && !cb.disabled) {
-          totalSelectedDue += Number(cb.dataset.daily || dailyRate);
+          const dueAttr = cb.dataset.daily;
+          totalSelectedDue += (dueAttr !== undefined && dueAttr !== "") ? Number(dueAttr) : dailyRate;
         }
       });
       const remaining = Math.max(0, Number(activeStudent.fee) - activePaidSoFar);
@@ -4758,9 +4822,13 @@
       const timeNow = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       const stuSubs = activeStudent.subjects || [];
       const dailyRate = Number(feeConfig.dailyFee) || 300;
+      const gradeStr = String(activeStudent.grade || "6");
 
-      // Start from existing today's payments per subject
+      // Start from existing today's payments per subject & monthly payments per subject
       const updatedPaidAmountsMap = { ...(activeStudent._paidAmountsTodayMap || {}) };
+      const existingBreakdown = getStudentSubjectFeeBreakdown(activeStudent, activePaidSoFar);
+      const updatedMonthPaidBySub = {};
+      existingBreakdown.forEach(item => { updatedMonthPaidBySub[item.subject] = item.paid; });
 
       // Get ONLY newly checked (and enabled) checkboxes
       const newlyCheckedSubs = [];
@@ -4770,26 +4838,44 @@
         }
       });
 
-      // Distribute payToday ONLY across selected/unpaid subjects based on actual cash paid
-      let remainingCash = payToday;
       const targetOrder = newlyCheckedSubs.length > 0
         ? newlyCheckedSubs
         : stuSubs.filter(s => Number(updatedPaidAmountsMap[s] || 0) < dailyRate);
 
+      // Step 1: Allocate today's day-fee across checked subjects first (so 900 -> 300 each for 3 subjects)
+      let remainingCash = payToday;
       for (const sub of targetOrder) {
         if (remainingCash <= 0) break;
-        const already = Number(updatedPaidAmountsMap[sub] || 0);
-        const needed = Math.max(0, dailyRate - already);
-        const allocate = needed > 0 ? Math.min(remainingCash, needed) : remainingCash;
-        updatedPaidAmountsMap[sub] = already + allocate;
-        remainingCash -= allocate;
+        const alreadyToday = Number(updatedPaidAmountsMap[sub] || 0);
+        const neededToday = Math.max(0, dailyRate - alreadyToday);
+        const allocate = neededToday > 0 ? Math.min(remainingCash, neededToday) : 0;
+        if (allocate > 0) {
+          updatedPaidAmountsMap[sub] = alreadyToday + allocate;
+          updatedMonthPaidBySub[sub] = Number(updatedMonthPaidBySub[sub] || 0) + allocate;
+          remainingCash -= allocate;
+        }
       }
 
-      // If extra cash still remains (e.g. full monthly fee paid), distribute to remaining subjects
+      // Step 2: If paying more than day-fee (e.g., full monthly fee for checked subjects), fill monthly balance of checked subjects first
+      if (remainingCash > 0) {
+        for (const sub of targetOrder) {
+          if (remainingCash <= 0) break;
+          const reqMonthFee = Math.max(0, getSubjectFeeForGrade(sub, gradeStr));
+          const alreadyMonth = Number(updatedMonthPaidBySub[sub] || 0);
+          const neededMonth = Math.max(0, reqMonthFee - alreadyMonth);
+          const allocate = neededMonth > 0 ? Math.min(remainingCash, neededMonth) : remainingCash;
+          updatedPaidAmountsMap[sub] = Number(updatedPaidAmountsMap[sub] || 0) + allocate;
+          updatedMonthPaidBySub[sub] = alreadyMonth + allocate;
+          remainingCash -= allocate;
+        }
+      }
+
+      // Step 3: Any leftover cash goes to remaining enrolled subjects
       if (remainingCash > 0) {
         for (const sub of stuSubs) {
           if (remainingCash <= 0) break;
           updatedPaidAmountsMap[sub] = Number(updatedPaidAmountsMap[sub] || 0) + remainingCash;
+          updatedMonthPaidBySub[sub] = Number(updatedMonthPaidBySub[sub] || 0) + remainingCash;
           remainingCash = 0;
         }
       }
@@ -4824,6 +4910,7 @@
         subjects: stuSubs,
         targetFee: Number(activeStudent.fee),
         totalPaid: newTotalPaid,
+        monthPaidBySub: updatedMonthPaidBySub,
         lastUpdated: todayStr,
         [`paidSubjectsByDate/${todayStr}`]: updatedPaidSubjectsToday,
         [`paidAmountsByDate/${todayStr}`]: updatedPaidAmountsMap
