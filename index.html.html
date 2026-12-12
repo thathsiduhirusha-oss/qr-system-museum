@@ -879,12 +879,19 @@
             <div class="flex items-center justify-between gap-2 flex-wrap">
               <div>
                 <h3 class="text-sm font-extrabold text-slate-900">Absent Students Today</h3>
-                <p class="text-xs text-slate-400">Students not scanned yet today</p>
+                <p class="text-xs text-slate-400">Filtered by Active Scanning Class</p>
               </div>
-              <button type="button" onclick="sendBulkAbsenteeSms()"
-                class="text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl shadow-xs btn-press shrink-0">
-                📨 Bulk Absent SMS
-              </button>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <select id="absentClassScopeSelect" onchange="renderAbsentStudentsList()"
+                  class="bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-2 text-xs font-extrabold text-rose-900 outline-none">
+                  <option value="ACTIVE">Active Class Only</option>
+                  <option value="ALL">All Classes</option>
+                </select>
+                <button type="button" onclick="sendBulkAbsenteeSms()"
+                  class="text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-3 py-2 rounded-xl shadow-xs btn-press shrink-0">
+                  📨 Bulk Absent SMS
+                </button>
+              </div>
             </div>
             <div class="flex items-center gap-1 overflow-x-auto no-scrollbar bg-purple-50 p-1 rounded-xl border border-purple-200 text-xs font-bold">
               <button type="button" onclick="setAbsentGradeFilter('ALL')" id="afilter-ALL" class="px-2.5 py-1 rounded-lg bg-purple-700 text-white btn-press shrink-0">All</button>
@@ -1905,8 +1912,21 @@
       appId: "1:1024908691789:web:f12f02adb672b0f87a0f04"
     };
 
+    function getSriLankaDateStr(dateObj = new Date()) {
+      try {
+        return new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Colombo',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(dateObj);
+      } catch (_) {
+        const lkTime = new Date(dateObj.getTime() + (5.5 * 60 * 60 * 1000));
+        return lkTime.toISOString().split('T')[0];
+      }
+    }
     const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+    const todayStr = getSriLankaDateStr(now);
     const currentMonthStr = todayStr.slice(0, 7);
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -2311,11 +2331,58 @@
       return { matched: false, matchedSub: null, isCombo: false };
     }
 
-    function getStudentSubjectFeeBreakdown(stu, totalPaid) {
+    function computeExplicitSubjectPaidMap(payData, stu) {
+      const explicitMap = {};
+      if (payData && payData.subjectPaidMap && typeof payData.subjectPaidMap === 'object') {
+        Object.entries(payData.subjectPaidMap).forEach(([k, v]) => {
+          explicitMap[k] = Math.max(0, Number(v || 0));
+        });
+        return explicitMap;
+      }
+      if (payData && payData.transactions && typeof payData.transactions === 'object') {
+        Object.values(payData.transactions).forEach(tx => {
+          const amt = Math.max(0, Number(tx.amount || 0));
+          const txSubs = Array.isArray(tx.subjects) && tx.subjects.length > 0 ? tx.subjects : (stu?.subjects || []);
+          if (amt <= 0 || txSubs.length === 0) return;
+          const shares = getSubjectSharesForStudent(stu?.id || '', { subjects: txSubs, grade: stu?.grade || '6' }, amt);
+          Object.entries(shares).forEach(([s, val]) => {
+            explicitMap[s] = (explicitMap[s] || 0) + Number(val || 0);
+          });
+        });
+      }
+      return explicitMap;
+    }
+
+    function getStudentSubjectFeeBreakdown(stu, totalPaid, explicitSubjectPaidMap = null) {
       const subs = Array.isArray(stu?.subjects) ? stu.subjects : [];
       const gradeStr = String(stu?.grade || "6");
-      let remaining = Math.max(0, Number(totalPaid || 0));
+      const subMap = explicitSubjectPaidMap || stu?._subjectPaidMap || null;
 
+      if (subMap && Object.keys(subMap).length > 0) {
+        let accountedSum = 0;
+        const rows = subs.map(sub => {
+          const reqFee = Math.max(0, getSubjectFeeForGrade(sub, gradeStr));
+          const paidForSub = Math.min(reqFee, Math.max(0, Number(subMap[sub] || 0)));
+          accountedSum += paidForSub;
+          const balForSub = Math.max(0, reqFee - paidForSub);
+          const isPaid = (reqFee > 0 && paidForSub >= reqFee && balForSub === 0);
+          return { subject: sub, fee: reqFee, paid: paidForSub, balance: balForSub, isPaid };
+        });
+        let unallocated = Math.max(0, Number(totalPaid || 0) - accountedSum);
+        if (unallocated > 0) {
+          rows.forEach(r => {
+            if (unallocated <= 0 || r.balance <= 0) return;
+            const add = Math.min(r.balance, unallocated);
+            r.paid += add;
+            r.balance -= add;
+            r.isPaid = (r.fee > 0 && r.paid >= r.fee && r.balance === 0);
+            unallocated -= add;
+          });
+        }
+        return rows;
+      }
+
+      let remaining = Math.max(0, Number(totalPaid || 0));
       return subs.map(sub => {
         const reqFee = Math.max(0, getSubjectFeeForGrade(sub, gradeStr));
         const paidForSub = Math.min(reqFee, remaining);
@@ -2348,6 +2415,7 @@
 
     window.onActiveScanSubjectChange = () => {
       updateScanSubjectAttendanceCounter();
+      renderAbsentStudentsList();
       if (activeStudent) {
         updateCardSummaryUI(activeStudent.fee, activePaidSoFar, activeStudent.subjects || []);
       }
@@ -4283,34 +4351,43 @@
     // ==================== SCANNER & ATTENDANCE ====================
     let isScannerProcessing = false;
     let isCameraStarting = false;
+    let isCameraStopping = false;
 
     async function safelyStopCameraScanner() {
+      if (isCameraStopping) return;
+      isCameraStopping = true;
       const readerEl = document.getElementById('reader');
       const btn = document.getElementById('cameraToggleBtn');
-      if (html5QrCode) {
-        try {
-          if (html5QrCode.isScanning) {
-            await html5QrCode.stop();
-          }
-        } catch (_) {}
-        try {
-          html5QrCode.clear();
-        } catch (_) {}
-        html5QrCode = null;
+      try {
+        if (html5QrCode) {
+          try {
+            const state = html5QrCode.getState ? html5QrCode.getState() : (html5QrCode.isScanning ? 2 : 1);
+            if (state === 2 || state === 3 || html5QrCode.isScanning) {
+              await html5QrCode.stop();
+            }
+          } catch (_) {}
+          try {
+            await html5QrCode.clear();
+          } catch (_) {}
+          html5QrCode = null;
+        }
+        await new Promise(r => setTimeout(r, 250));
+      } finally {
+        if (readerEl) {
+          readerEl.innerHTML = "";
+          readerEl.classList.add('hidden');
+        }
+        if (btn) btn.innerText = "📷 Camera Scan";
+        isCameraStopping = false;
       }
-      if (readerEl) {
-        readerEl.innerHTML = "";
-        readerEl.classList.add('hidden');
-      }
-      if (btn) btn.innerText = "📷 Camera Scan";
     }
 
-    window.toggleCameraScanner = async () => {
-      if (isCameraStarting) return;
+    window.toggleCameraScanner = async (isRetry = false) => {
+      if (isCameraStarting || isCameraStopping) return;
       const readerEl = document.getElementById('reader');
       const btn = document.getElementById('cameraToggleBtn');
 
-      if (!readerEl.classList.contains('hidden')) {
+      if (!readerEl.classList.contains('hidden') && !isRetry) {
         await safelyStopCameraScanner();
         return;
       }
@@ -4338,11 +4415,15 @@
           () => {}
         );
         btn.innerText = "Stop Camera";
-      } catch (err) {
-        alert("Camera error: " + err);
-        await safelyStopCameraScanner();
-      } finally {
         isCameraStarting = false;
+      } catch (err) {
+        isCameraStarting = false;
+        await safelyStopCameraScanner();
+        if (!isRetry) {
+          setTimeout(() => window.toggleCameraScanner(true), 450);
+        } else {
+          alert("Camera error: " + (err?.message || err));
+        }
       }
     };
 
@@ -4389,9 +4470,10 @@
       checkBanner.classList.remove('hidden');
 
       const paySnap = await get(ref(db, `payments/${currentMonthStr}/${activeStudent.id}`));
-      let payData = { totalPaid: 0, transactions: null, paidSubjectsByDate: {}, paidAmountsByDate: {} };
+      let payData = { totalPaid: 0, transactions: null, paidSubjectsByDate: {}, paidAmountsByDate: {}, subjectPaidMap: {} };
       if (paySnap.exists()) payData = paySnap.val();
       activePaidSoFar = Math.max(0, Number(payData.totalPaid || 0));
+      activeStudent._subjectPaidMap = computeExplicitSubjectPaidMap(payData, activeStudent);
 
       // Verify actual paid amounts per subject today (strictly require activePaidSoFar > 0)
       const rawTodayMap = (activePaidSoFar > 0)
@@ -4874,6 +4956,16 @@
         paidToday: accumulatedPaidToday
       });
 
+      const updatedSubjectPaidMap = { ...(activeStudent._subjectPaidMap || {}) };
+      if (payToday > 0) {
+        const txSubsForSplit = newlyCheckedSubs.length > 0 ? newlyCheckedSubs : stuSubs;
+        const splitShares = getSubjectSharesForStudent(activeStudent.id, { subjects: txSubsForSplit, grade: activeStudent.grade }, payToday);
+        Object.entries(splitShares).forEach(([s, val]) => {
+          updatedSubjectPaidMap[s] = Number(updatedSubjectPaidMap[s] || 0) + Number(val || 0);
+        });
+      }
+      activeStudent._subjectPaidMap = updatedSubjectPaidMap;
+
       const payRef = ref(db, `payments/${currentMonthStr}/${activeStudent.id}`);
       await update(payRef, {
         id: activeStudent.id,
@@ -4883,6 +4975,7 @@
         targetFee: Number(activeStudent.fee),
         totalPaid: newTotalPaid,
         lastUpdated: todayStr,
+        subjectPaidMap: updatedSubjectPaidMap,
         [`paidSubjectsByDate/${todayStr}`]: updatedPaidSubjectsToday,
         [`paidAmountsByDate/${todayStr}`]: updatedPaidAmountsMap
       });
@@ -4918,10 +5011,26 @@
       alert(`Absent SMS sent to ${stu.name}'s parent (${stu.phone}).`);
     };
 
-    window.sendBulkAbsenteeSms = async () => {
+    function getFilteredAbsentStudentsList() {
       const presentIds = new Set(Object.keys(todayAttendanceMap));
-      let absentList = Object.values(allStudents).filter(s => !presentIds.has(s.id) && !dismissedAbsentTodayMap[s.id]);
-      if (absentGradeFilter !== 'ALL') absentList = absentList.filter(s => String(s.grade) === absentGradeFilter);
+      const scope = document.getElementById('absentClassScopeSelect')?.value || 'ACTIVE';
+      const activeSub = document.getElementById('activeScanSubjectSelect')?.value || '';
+
+      let absentList = Object.values(allStudents)
+        .filter(s => !presentIds.has(s.id) && !dismissedAbsentTodayMap[s.id])
+        .sort((a, b) => String(a.id).localeCompare(String(b.id)));
+
+      if (scope === 'ACTIVE' && activeSub) {
+        absentList = absentList.filter(s => doesStudentMatchActiveClass(s.subjects || [], activeSub).matched);
+      }
+      if (absentGradeFilter !== 'ALL') {
+        absentList = absentList.filter(s => String(s.grade) === absentGradeFilter);
+      }
+      return absentList;
+    }
+
+    window.sendBulkAbsenteeSms = async () => {
+      const absentList = getFilteredAbsentStudentsList();
       if (absentList.length === 0) return alert("No absent students in this filter.");
       if (!confirm(`Send automatic Sinhala Absent SMS to ${absentList.length} parent(s)?`)) return;
 
@@ -4997,11 +5106,7 @@
 
     function renderAbsentStudentsList() {
       const listEl = document.getElementById('absentStudentsList');
-      const presentIds = new Set(Object.keys(todayAttendanceMap));
-      let absent = Object.values(allStudents)
-        .filter(s => !presentIds.has(s.id) && !dismissedAbsentTodayMap[s.id])
-        .sort((a, b) => String(a.id).localeCompare(String(b.id)));
-      if (absentGradeFilter !== 'ALL') absent = absent.filter(s => String(s.grade) === absentGradeFilter);
+      const absent = getFilteredAbsentStudentsList();
 
       if (absent.length === 0) {
         listEl.innerHTML = `<p class="text-xs font-bold text-emerald-700 py-2">✓ All students present${absentGradeFilter !== 'ALL' ? ` in Grade ${absentGradeFilter}` : ''}!</p>`;
@@ -6253,7 +6358,6 @@
     }
 
     renderDynamicSubjectUI();
-    initFirebase();
 
     const savedSessionRaw = sessionStorage.getItem(AUTH_SESSION_KEY);
     if (savedSessionRaw) {
@@ -6272,6 +6376,8 @@
     } else {
       window.switchLoginRole('sir');
     }
+
+    initFirebase();
 
     document.getElementById('scannerInput')?.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') window.lookupStudent();
