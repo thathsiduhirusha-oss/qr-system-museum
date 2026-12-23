@@ -1,0 +1,20 @@
+{
+  "name": "Museum Academy — QR Attendance & Fee System",
+  "short_name": "Museum Academy",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f4f2ff",
+  "theme_color": "#581c87",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
