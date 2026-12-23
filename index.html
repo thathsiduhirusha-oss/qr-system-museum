@@ -447,55 +447,68 @@
 
     <!-- Top Theme Header -->
     <header id="adminHeader" class="header-theme-transition text-white border-b border-purple-700/70 sticky top-0 z-30 shadow-lg">
-      <div class="max-w-4xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-black border border-white/30 text-white flex items-center justify-center overflow-hidden shadow-sm shrink-0">
-            <img id="headerLogoImg" src="" alt="Museum Academy Logo" class="hidden w-full h-full object-cover" />
-            <span id="headerLogoFallback" class="font-extrabold text-sm tracking-tight">MA</span>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <h1 class="text-sm sm:text-lg font-extrabold text-white tracking-tight truncate">Museum Academy</h1>
-              <span id="headerRoleBadge" class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-100 border border-purple-300/30">
-                Admin • Gr 6–11
-              </span>
+      <div class="max-w-4xl mx-auto px-3.5 sm:px-4 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex items-center justify-between gap-2 min-w-0">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-black border border-white/30 text-white flex items-center justify-center overflow-hidden shadow-sm shrink-0">
+              <img id="headerLogoImg" src="" alt="Museum Academy Logo" class="hidden w-full h-full object-cover" />
+              <span id="headerLogoFallback" class="font-extrabold text-sm tracking-tight">MA</span>
             </div>
-            <div class="flex items-center gap-2 text-[11px] sm:text-xs text-purple-200 font-medium flex-wrap">
-              <span id="currentDateDisplay">Loading...</span>
-              <span id="dbStatusText"><span class="text-amber-300">● Connecting</span></span>
-              <button type="button" id="offlineSyncBadge" onclick="syncOfflineQueueNow()"
-                class="hidden text-[10px] font-extrabold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow-sm btn-press">
-                ⏳ 0 Offline
-              </button>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-nowrap">
+                <h1 class="text-sm sm:text-lg font-extrabold text-white tracking-tight whitespace-nowrap truncate">Museum Academy</h1>
+                <span id="headerRoleBadge" class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-500/30 text-purple-100 border border-purple-300/30 whitespace-nowrap shrink-0">
+                  Admin • Gr 6–11
+                </span>
+              </div>
+              <div class="hidden sm:flex items-center gap-2 text-xs text-purple-200 font-medium">
+                <span id="currentDateDisplay" class="whitespace-nowrap">Loading...</span>
+                <span id="dbStatusText" class="whitespace-nowrap"><span class="text-amber-300">● Connecting</span></span>
+                <button type="button" id="offlineSyncBadge" onclick="syncOfflineQueueNow()"
+                  class="hidden text-[10px] font-extrabold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-full shadow-sm btn-press whitespace-nowrap">
+                  ⏳ 0 Offline
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <button type="button" id="quickSpotlightBtn" onclick="openSpotlightSearch()" title="Quick Search (Ctrl+K)"
-            class="text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white border border-white/30 px-2.5 py-2 rounded-xl btn-press flex items-center gap-1">
-            <span>🔍</span>
-            <span class="hidden md:inline text-[10px] opacity-80">Ctrl+K</span>
-          </button>
-          <button type="button" id="langToggleBtn" onclick="toggleAppLanguage()" title="Switch Sinhala / English"
-            class="text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white border border-white/30 px-2.5 py-2 rounded-xl btn-press">
-            🌐 EN
-          </button>
-          <button type="button" id="themeModeToggleBtn" onclick="toggleThemeMode()" title="Toggle Dark / Light Mode"
-            class="text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white border border-white/30 px-2.5 py-2 rounded-xl btn-press">
-            🌙
-          </button>
-          <button type="button" id="voiceBeepToggleBtn" onclick="toggleVoiceBeepSound()" title="Toggle Voice Beep Alerts"
-            class="text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white border border-white/30 px-2.5 py-2 rounded-xl btn-press">
-            🔊
-          </button>
-          <div class="hidden sm:block text-right">
-            <div class="text-xs font-bold text-purple-100 bg-purple-950/50 border border-purple-400/30 px-3 py-1 rounded-full" id="currentMonthBadge"></div>
-          </div>
           <button type="button" onclick="handleLogout()"
-            class="text-xs font-extrabold text-rose-100 bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/40 px-3 py-2 rounded-xl btn-press shrink-0">
+            class="sm:hidden text-[11px] font-extrabold text-rose-100 bg-rose-500/30 hover:bg-rose-500/45 border border-rose-300/40 px-2.5 py-1.5 rounded-xl btn-press shrink-0">
             Logout
           </button>
+        </div>
+
+        <div class="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 border-t border-white/15 sm:border-t-0 pt-2 sm:pt-0">
+          <div class="flex sm:hidden items-center gap-2 text-[11px] text-purple-100 font-semibold min-w-0">
+            <span id="mobileDateDisplayMirror" class="whitespace-nowrap"></span>
+            <span id="mobileDbStatusMirror" class="whitespace-nowrap"></span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="quickSpotlightBtn" onclick="openSpotlightSearch()" title="Quick Search (Ctrl+K)"
+              class="text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white border border-white/25 px-2.5 py-1.5 sm:py-2 rounded-xl btn-press flex items-center gap-1">
+              <span>🔍</span>
+              <span class="hidden md:inline text-[10px] opacity-80">Ctrl+K</span>
+            </button>
+            <button type="button" id="langToggleBtn" onclick="toggleAppLanguage()" title="Switch Sinhala / English"
+              class="text-[11px] sm:text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white border border-white/25 px-2.5 py-1.5 sm:py-2 rounded-xl btn-press whitespace-nowrap">
+              🌐 EN
+            </button>
+            <button type="button" id="themeModeToggleBtn" onclick="toggleThemeMode()" title="Toggle Dark / Light Mode"
+              class="text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white border border-white/25 px-2.5 py-1.5 sm:py-2 rounded-xl btn-press">
+              🌙
+            </button>
+            <button type="button" id="voiceBeepToggleBtn" onclick="toggleVoiceBeepSound()" title="Toggle Voice Beep Alerts"
+              class="text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white border border-white/25 px-2.5 py-1.5 sm:py-2 rounded-xl btn-press">
+              🔊
+            </button>
+            <div class="hidden sm:block text-right">
+              <div class="text-xs font-bold text-purple-100 bg-purple-950/50 border border-purple-400/30 px-3 py-1 rounded-full" id="currentMonthBadge"></div>
+            </div>
+            <button type="button" onclick="handleLogout()"
+              class="hidden sm:inline-flex text-xs font-extrabold text-rose-100 bg-rose-500/25 hover:bg-rose-500/40 border border-rose-300/40 px-3 py-2 rounded-xl btn-press shrink-0">
+              Logout
+            </button>
+          </div>
         </div>
       </div>
 
@@ -2093,10 +2106,61 @@
         .replace(/'/g, '&#39;');
     }
 
+    function sha256Fallback(ascii) {
+      function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
+      const mathPow = Math.pow, maxWord = mathPow(2, 32), result = [];
+      let words = [], asciiBitLength = ascii.length * 8;
+      let hash = sha256Fallback.h = sha256Fallback.h || [];
+      let k = sha256Fallback.k = sha256Fallback.k || [];
+      let primeCounter = k.length, isComposite = {};
+      for (let candidate = 2; primeCounter < 64; candidate++) {
+        if (!isComposite[candidate]) {
+          for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+          hash[primeCounter] = (mathPow(candidate, .5) * maxWord) | 0;
+          k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+        }
+      }
+      ascii += '\x80';
+      while (ascii.length % 64 - 56) ascii += '\x00';
+      for (let i = 0; i < ascii.length; i++) {
+        const j = ascii.charCodeAt(i);
+        if (j >> 8) return '';
+        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+      }
+      words[words.length] = ((asciiBitLength / maxWord) | 0);
+      words[words.length] = (asciiBitLength);
+      for (let j = 0; j < words.length;) {
+        const w = words.slice(j, j += 16), oldHash = hash;
+        hash = hash.slice(0, 8);
+        for (let i = 0; i < 64; i++) {
+          const w15 = w[i - 15], w2 = w[i - 2];
+          const a = hash[0], e = hash[4];
+          const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] + (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))) | 0);
+          const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+          hash = [(temp1 + temp2) | 0].concat(hash);
+          hash[4] = (hash[4] + temp1) | 0;
+        }
+        for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+      for (let i = 0; i < 8; i++) {
+        for (let j = 3; j + 1; j--) {
+          const b = (hash[i] >> (j * 8)) & 255;
+          result.push(((b < 16) ? 0 : '') + b.toString(16));
+        }
+      }
+      return result.join('');
+    }
+
     async function hashAppSecret(plain) {
-      const data = new TextEncoder().encode(PASS_SALT + String(plain || ''));
-      const buf = await crypto.subtle.digest('SHA-256', data);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      const text = PASS_SALT + String(plain || '');
+      if (window.crypto?.subtle) {
+        try {
+          const data = new TextEncoder().encode(text);
+          const buf = await window.crypto.subtle.digest('SHA-256', data);
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (_) {}
+      }
+      return sha256Fallback(unescape(encodeURIComponent(text)));
     }
 
     function requireAdminRole(actionLabel = 'This action') {
@@ -2639,6 +2703,7 @@
     let selectedReportMonth = currentMonthStr;
     document.getElementById('reportMonthPicker').value = selectedReportMonth;
     document.getElementById('currentDateDisplay').innerText = todayStr;
+    if (document.getElementById('mobileDateDisplayMirror')) document.getElementById('mobileDateDisplayMirror').innerText = todayStr;
     document.getElementById('currentMonthBadge').innerText = formatMonthLabel(currentMonthStr);
     document.getElementById('repMonthLabel').innerText = formatMonthLabel(selectedReportMonth);
     document.getElementById('repChartMonthLabel').innerText = formatMonthLabel(selectedReportMonth);
@@ -8668,7 +8733,12 @@
       try {
         const app = initializeApp(firebaseConfig);
         db = getDatabase(app);
-        statusEl.innerHTML = `<span class="text-emerald-300 font-bold">● Live</span>`;
+        const setDbStatusHtml = (htmlStr) => {
+          if (statusEl) statusEl.innerHTML = htmlStr;
+          const m = document.getElementById('mobileDbStatusMirror');
+          if (m) m.innerHTML = htmlStr;
+        };
+        setDbStatusHtml(`<span class="text-emerald-300 font-bold">● Live</span>`);
         updateOfflineBadgeUI();
 
         try {
@@ -8690,10 +8760,10 @@
         onValue(ref(db, '.info/connected'), (snap) => {
           const connected = Boolean(snap.val());
           if (connected) {
-            statusEl.innerHTML = `<span class="text-emerald-300 font-bold">● Live</span>`;
+            setDbStatusHtml(`<span class="text-emerald-300 font-bold">● Live</span>`);
             window.syncOfflineQueueNow();
           } else {
-            statusEl.innerHTML = `<span class="text-amber-300 font-bold">● Offline</span>`;
+            setDbStatusHtml(`<span class="text-amber-300 font-bold">● Offline</span>`);
           }
         });
 
@@ -8983,6 +9053,10 @@
 </button>
 
 <script>
+  setTimeout(function() {
+    var s = document.getElementById('museumSplashOverlay');
+    if (s && !s.classList.contains('hidden')) s.classList.add('hidden');
+  }, 2400);
   // 1. තනි HTML file එක ඇතුළෙම Manifest එක Auto-generate කිරීම
   const manifestData = {
     "name": "Museum Academy - QR Attendance System",
